@@ -33,8 +33,8 @@ Backend y frontend son independientes: el backend solo expone `/api/*` y el fron
 git clone https://github.com/RafaelMenchaca/ai-3d-assistant.git
 cd ai-3d-assistant
 npm install                 # instala también las dependencias del backend
-copy backend\.env.example backend\.env    # en Windows (cmd/PowerShell)
-# cp backend/.env.example backend/.env    # en macOS/Linux
+copy backend\.env.example backend\.env    # en Windows con cmd o PowerShell
+cp backend/.env.example backend/.env      # en Git Bash, macOS o Linux
 npm run dev                 # backend en :3000 y frontend en :5173
 ```
 
@@ -52,7 +52,7 @@ npm run dev:backend     # terminal 1, http://localhost:3000
 npm run dev:frontend    # terminal 2, http://localhost:5173
 ```
 
-También puedes servir `frontend/` con la extensión **Live Server** de VS Code (puerto 5500, ya permitido en CORS).
+También puedes servir `frontend/` con la extensión **Live Server** de VS Code (cualquier puerto de localhost está permitido en CORS).
 
 ## Configuración (`backend/.env`)
 
@@ -62,7 +62,7 @@ También puedes servir `frontend/` con la extensión **Live Server** de VS Code 
 | `AI_PROVIDER` | Proveedor de IA (`openai`). |
 | `CHAT_MODEL`, `TTS_MODEL`, `TTS_VOICE`, `STT_MODEL` | Modelos (se definen en las Fases 3 y 5). |
 | `PORT` | Puerto del backend (3000). |
-| `CORS_ORIGINS` | Orígenes del frontend que pueden llamar a la API. |
+| `CORS_ORIGINS` | Orígenes extra (dominios reales al desplegar). Cualquier `localhost` ya está permitido. |
 
 La URL del backend que usa el frontend está en `frontend/js/config.js`.
 

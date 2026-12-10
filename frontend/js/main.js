@@ -42,7 +42,9 @@ fetch(`${config.apiBase}/health`)
     status.textContent = `API: conectada (${data.provider})`;
     status.classList.add("is-ok");
   })
-  .catch(() => {
+  .catch((err) => {
+    console.error(`[demo] No se pudo conectar a ${config.apiBase}/health`, err);
     status.textContent = "API: sin conexión";
+    status.title = `No responde ${config.apiBase}/health. ¿Está corriendo el backend? Revisa la consola (F12).`;
     status.classList.add("is-error");
   });

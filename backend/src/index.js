@@ -4,10 +4,12 @@ import cors from "cors";
 
 const PORT = Number(process.env.PORT) || 3000;
 const PROVIDER = process.env.AI_PROVIDER || "openai";
-const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
+const allowedOrigins = (process.env.CORS_ORIGINS || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+// En desarrollo se acepta cualquier puerto de localhost / 127.0.0.1 (Live Server, 5173, etc.).
+const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const app = express();
 
@@ -15,7 +17,10 @@ app.use(
   cors({
     origin(origin, callback) {
       // Permite herramientas sin origen (curl, Postman) y los orígenes configurados.
-      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      if (!origin || LOCAL_ORIGIN.test(origin) || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      console.warn(`CORS bloqueó el origen ${origin}. Agrégalo a CORS_ORIGINS en backend/.env`);
       return callback(new Error(`Origen no permitido por CORS: ${origin}`));
     },
   })
@@ -37,7 +42,15 @@ app.use((err, _req, res, _next) => {
   res.status(status).json({ error: "server_error", message: err.message || "Error inesperado." });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`API lista en http://localhost:${PORT}  (prueba /api/health)`);
-  console.log(`CORS permitido para: ${allowedOrigins.join(", ")}`);
+  console.log(`CORS: cualquier localhost${allowedOrigins.length ? ` + ${allowedOrigins.join(", ")}` : ""}`);
+});
+server.on("error", (err) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(`El puerto ${PORT} ya está en uso. Cierra la otra app o cambia PORT en backend/.env (y apiBase en frontend/js/config.js).`);
+  } else {
+    console.error(err);
+  }
+  process.exit(1);
 });
