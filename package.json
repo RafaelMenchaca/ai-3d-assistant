@@ -1,0 +1,16 @@
+{
+  "name": "ai-3d-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Asistente IA animada estilo anime para páginas web",
+  "scripts": {
+    "postinstall": "npm install --prefix backend",
+    "dev": "node scripts/dev.js",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

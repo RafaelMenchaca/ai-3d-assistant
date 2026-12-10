@@ -1,1 +1,84 @@
 # AI 3D Assistant
+
+Asistente de IA que vive en una página web: un personaje 2D estilo anime que parece 3D (secuencias de frames en `<canvas>`), conversa por API, puede hablar o usar globos de cómic, y hace click en los botones de la página con su mano.
+
+> Estado: **Fase 0** (base del proyecto). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
+
+## Estructura
+
+```
+ai-3d-assistant/
+  package.json        scripts para correr todo desde la raíz
+  scripts/dev.js      arranca backend y frontend a la vez
+  backend/            API en Node.js + Express (proxy hacia la IA, la clave nunca llega al navegador)
+    src/index.js
+    .env.example
+  frontend/           HTML + CSS + JS puro con módulos ES, sin build
+    index.html        página demo
+    css/  js/
+    dev-server.js     servidor estático local (sin dependencias)
+  docs/SPEC.md        especificación por fases
+```
+
+Backend y frontend son independientes: el backend solo expone `/api/*` y el frontend es estático, así que más adelante el frontend puede ir a GitHub Pages y el backend a otro servicio.
+
+## Requisitos
+
+- Node.js 20 o superior (`node -v`)
+- Git
+
+## Correr en local (Windows, macOS o Linux)
+
+```bash
+git clone https://github.com/RafaelMenchaca/ai-3d-assistant.git
+cd ai-3d-assistant
+npm install                 # instala también las dependencias del backend
+copy backend\.env.example backend\.env    # en Windows (cmd/PowerShell)
+# cp backend/.env.example backend/.env    # en macOS/Linux
+npm run dev                 # backend en :3000 y frontend en :5173
+```
+
+Luego abre:
+
+- Frontend: http://localhost:5173
+- Salud del backend: http://localhost:3000/api/health → `{"ok":true,"provider":"openai"}`
+
+En la cabecera de la página verás **"API: conectada (openai)"** si el frontend llega al backend.
+
+### Correr cada parte por separado (dos terminales)
+
+```bash
+npm run dev:backend     # terminal 1, http://localhost:3000
+npm run dev:frontend    # terminal 2, http://localhost:5173
+```
+
+También puedes servir `frontend/` con la extensión **Live Server** de VS Code (puerto 5500, ya permitido en CORS).
+
+## Configuración (`backend/.env`)
+
+| Variable | Para qué |
+| --- | --- |
+| `OPENAI_API_KEY` | Tu clave de OpenAI (desde la Fase 3). Solo aquí, nunca en el frontend. |
+| `AI_PROVIDER` | Proveedor de IA (`openai`). |
+| `CHAT_MODEL`, `TTS_MODEL`, `TTS_VOICE`, `STT_MODEL` | Modelos (se definen en las Fases 3 y 5). |
+| `PORT` | Puerto del backend (3000). |
+| `CORS_ORIGINS` | Orígenes del frontend que pueden llamar a la API. |
+
+La URL del backend que usa el frontend está en `frontend/js/config.js`.
+
+## Página demo
+
+Elementos que la asistente podrá tocar (marcados con `data-ai-id` y `data-ai-label`):
+
+- Botones **Cambiar tema**, **Mostrar sorpresa** y **Contacto** (abre un modal).
+- Secciones **Proyectos**, **Sobre mí** y **Habilidades** para probar el scroll.
+
+## Fases
+
+0. Base del proyecto ← actual
+1. Motor del avatar con placeholders
+2. Efecto Apple con scroll
+3. Chat con IA y globos de cómic
+4. Interacción con la página
+5. Voz
+6. Pulido y portabilidad

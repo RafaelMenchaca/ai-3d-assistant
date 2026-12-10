@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI 3D Assistant · Demo</title>
+    <link rel="stylesheet" href="css/demo.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <span class="logo">✦ AI Assistant Demo</span>
+      <nav>
+        <a href="#projects">Proyectos</a>
+        <a href="#about">Sobre mí</a>
+        <a href="#skills">Habilidades</a>
+      </nav>
+      <span class="api-status" id="api-status" title="Estado del backend">API: comprobando…</span>
+    </header>
+
+    <main>
+      <section class="hero" id="home" data-ai-id="home" data-ai-label="Inicio">
+        <h1>Hola, soy tu página de prueba</h1>
+        <p>Aquí vivirá la asistente. Por ahora, estos botones funcionan con click normal.</p>
+        <div class="actions">
+          <button type="button" id="btn-theme" data-ai-id="theme" data-ai-label="Botón Cambiar tema">
+            Cambiar tema
+          </button>
+          <button type="button" id="btn-surprise" data-ai-id="surprise" data-ai-label="Botón Mostrar sorpresa">
+            Mostrar sorpresa
+          </button>
+          <button type="button" id="btn-contact" data-ai-id="contact" data-ai-label="Botón de contacto">
+            Contacto
+          </button>
+        </div>
+      </section>
+
+      <section class="panel" id="projects" data-ai-id="projects" data-ai-label="Sección de proyectos">
+        <h2>Proyectos</h2>
+        <div class="cards">
+          <article class="card"><h3>Proyecto Uno</h3><p>Descripción breve del proyecto.</p></article>
+          <article class="card"><h3>Proyecto Dos</h3><p>Descripción breve del proyecto.</p></article>
+          <article class="card"><h3>Proyecto Tres</h3><p>Descripción breve del proyecto.</p></article>
+        </div>
+      </section>
+
+      <section class="panel" id="about" data-ai-id="about" data-ai-label="Sección sobre mí">
+        <h2>Sobre mí</h2>
+        <p>Texto de ejemplo para la sección. La asistente podrá hacer scroll hasta aquí.</p>
+      </section>
+
+      <section class="panel" id="skills" data-ai-id="skills" data-ai-label="Sección de habilidades">
+        <h2>Habilidades</h2>
+        <ul class="tags">
+          <li>JavaScript</li><li>Node.js</li><li>Canvas</li><li>IA</li><li>Diseño</li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- Aquí se montará la asistente en la Fase 1 -->
+    <div id="assistant"></div>
+
+    <div class="surprise" id="surprise" hidden aria-live="polite">🎉 ¡Sorpresa!</div>
+
+    <dialog class="modal" id="contact-modal" data-ai-id="contact-modal" data-ai-label="Ventana de contacto">
+      <form method="dialog">
+        <h2>Contacto</h2>
+        <p>Esto es un modal de ejemplo.</p>
+        <label>Tu mensaje <textarea rows="3" placeholder="Escribe algo…"></textarea></label>
+        <button type="submit" data-ai-id="contact-close" data-ai-label="Botón Cerrar contacto">Cerrar</button>
+      </form>
+    </dialog>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

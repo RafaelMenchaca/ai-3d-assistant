@@ -1,0 +1,13 @@
+{
+  "name": "ai-3d-assistant-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Página demo y asistente (HTML + CSS + JS puro, sin build)",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
