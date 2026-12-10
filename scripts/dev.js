@@ -3,8 +3,8 @@
 import { spawn } from "node:child_process";
 
 const processes = [
-  { name: "backend ", color: "\x1b[36m", args: ["run", "dev", "--prefix", "backend"] },
-  { name: "frontend", color: "\x1b[35m", args: ["run", "dev", "--prefix", "frontend"] },
+  { name: "backend ", color: "\x1b[36m", args: ["run", "dev", "-w", "backend"] },
+  { name: "frontend", color: "\x1b[35m", args: ["run", "dev", "-w", "frontend"] },
 ].map(({ name, color, args }) => {
   const child = spawn("npm", args, { shell: true, stdio: ["ignore", "pipe", "pipe"] });
   const prefix = `${color}[${name}]\x1b[0m `;

@@ -32,7 +32,7 @@ Backend y frontend son independientes: el backend solo expone `/api/*` y el fron
 ```bash
 git clone https://github.com/RafaelMenchaca/ai-3d-assistant.git
 cd ai-3d-assistant
-npm install                 # instala también las dependencias del backend
+npm install                 # instala las dependencias de backend y frontend (workspaces)
 copy backend\.env.example backend\.env    # en Windows con cmd o PowerShell
 cp backend/.env.example backend/.env      # en Git Bash, macOS o Linux
 npm run dev                 # backend en :3000 y frontend en :5173
