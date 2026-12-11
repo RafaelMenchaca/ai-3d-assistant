@@ -59,6 +59,7 @@ main { max-width: 960px; margin: 0 auto; padding: 0 2rem 6rem; }
 .hero { min-height: 70vh; display: grid; place-content: center; text-align: center; }
 .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 0.5rem; }
 .hero p { color: var(--muted); }
+.hero a { color: var(--accent); }
 
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1.5rem; }
 

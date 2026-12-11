@@ -50,12 +50,12 @@ GET  /api/health                             -> { ok: true, provider }
 backend/
   src/index.js, persona.js, tools.js
   src/providers/index.js, openai.js
-  tools/check-frames.js         (valida frames contra el manifest)
+scripts/check-frames.js         (valida frames contra el manifest; npm run check-frames)
 frontend/
   index.html, css/assistant.css, css/demo.css
   js/config.js, js/main.js
-  js/assistant/ index.js avatar.js frames.js scroll.js depth.js chat.js
-                actions.js pointer.js bubbles.js voice.js ui.js
+  js/assistant/ index.js avatar.js frames.js placeholder.js depth.js debug.js scroll.js
+                chat.js actions.js pointer.js bubbles.js voice.js ui.js
   avatar/manifest.json
   avatar/frames/<animacion>/<animacion>_<NNNN>.webp
 ```
@@ -78,7 +78,7 @@ frontend/
 
 ```json
 {
-  "basePath": "/avatar/frames",
+  "basePath": "frames",
   "format": "webp",
   "frameSize": { "width": 768, "height": 1024 },
   "fps": 24,
@@ -96,6 +96,8 @@ frontend/
 }
 ```
 
+- `basePath` es relativo al manifest (`"frames"`), para que funcione también en GitHub Pages bajo una subruta.
+- `tap.contactFrame`: frame (desde 0) en el que el dedo toca el botón; ahí se hará el click real en la Fase 4.
 - `handAnchor`: punta del dedo en el último frame de point. Para señalar a la izquierda se voltea el canvas y se espeja el anchor.
 - Cada animación puede tener su propio `fps`.
 - **Placeholders**: si falta un frame o carpeta, `frames.js` dibuja en canvas un personaje cartoon simple cuya pose depende de la animación y el frame, con el nombre y número en una esquina.

@@ -1,4 +1,5 @@
 import { config } from "./config.js";
+import { createAssistant } from "./assistant/index.js";
 
 const root = document.documentElement;
 const THEME_KEY = "demo-theme";
@@ -48,3 +49,12 @@ fetch(`${config.apiBase}/health`)
     status.title = `No responde ${config.apiBase}/health. ¿Está corriendo el backend? Revisa la consola (F12).`;
     status.classList.add("is-error");
   });
+
+// Asistente (Fase 1: solo el avatar)
+const debug = new URLSearchParams(location.search).has("debug");
+const assistant = createAssistant({
+  container: document.querySelector("#assistant"),
+  manifestUrl: "avatar/manifest.json",
+  debug,
+});
+if (debug) window.assistant = assistant; // para probar desde la consola con ?debug

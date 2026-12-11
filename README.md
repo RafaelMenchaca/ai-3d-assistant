@@ -2,7 +2,7 @@
 
 Asistente de IA que vive en una página web: un personaje 2D estilo anime que parece 3D (secuencias de frames en `<canvas>`), conversa por API, puede hablar o usar globos de cómic, y hace click en los botones de la página con su mano.
 
-> Estado: **Fase 0** (base del proyecto). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
+> Estado: **Fase 1** (motor del avatar con placeholders). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
 
 ## Estructura
 
@@ -10,12 +10,16 @@ Asistente de IA que vive en una página web: un personaje 2D estilo anime que pa
 ai-3d-assistant/
   package.json        scripts para correr todo desde la raíz
   scripts/dev.js      arranca backend y frontend a la vez
+  scripts/check-frames.js  revisa las imágenes del avatar
   backend/            API en Node.js + Express (proxy hacia la IA, la clave nunca llega al navegador)
     src/index.js
     .env.example
   frontend/           HTML + CSS + JS puro con módulos ES, sin build
     index.html        página demo
-    css/  js/
+    css/              demo.css (página) y assistant.css (asistente, prefijo aia-)
+    js/main.js        arranca la asistente en la página demo
+    js/assistant/     index.js (createAssistant), avatar.js, frames.js, placeholder.js, depth.js, debug.js
+    avatar/           manifest.json y frames/ (tus imágenes)
     dev-server.js     servidor estático local (sin dependencias)
   docs/SPEC.md        especificación por fases
 ```
@@ -73,10 +77,26 @@ Elementos que la asistente podrá tocar (marcados con `data-ai-id` y `data-ai-la
 - Botones **Cambiar tema**, **Mostrar sorpresa** y **Contacto** (abre un modal).
 - Secciones **Proyectos**, **Sobre mí** y **Habilidades** para probar el scroll.
 
+## Avatar
+
+Mientras no haya imágenes, la página dibuja un personaje placeholder en canvas. Para usar tu propio personaje:
+
+1. Copia tus frames en `frontend/avatar/frames/<animacion>/<animacion>_0001.webp`, `_0002.webp`... (por ejemplo `frontend/avatar/frames/idle/idle_0001.webp`).
+2. Animaciones: `idle`, `think`, `talk`, `wave`, `point`, `tap`, `happy`, `turn`. Puedes agregar una a la vez; las demás siguen con placeholder.
+3. Todas de 768 x 1024 px, fondo transparente, pies centrados abajo.
+4. Si tu cantidad de frames o el formato (PNG) es distinto, ajústalo en `frontend/avatar/manifest.json`.
+5. Corre `npm run check-frames` para ver qué falta o qué tiene tamaño distinto.
+
+Detalles en [frontend/avatar/frames/README.md](frontend/avatar/frames/README.md).
+
+### Panel de depuración
+
+Abre http://localhost:5173/?debug para reproducir cada animación, girar el personaje con el control `turn`, voltearlo, moverlo a un punto o hacer que toque lo que marques con un click.
+
 ## Fases
 
-0. Base del proyecto ← actual
-1. Motor del avatar con placeholders
+0. Base del proyecto ✓
+1. Motor del avatar con placeholders ← actual
 2. Efecto Apple con scroll
 3. Chat con IA y globos de cómic
 4. Interacción con la página
