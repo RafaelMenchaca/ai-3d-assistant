@@ -20,6 +20,7 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
   let current = 0;
   let raf = 0;
   let transition = Promise.resolve();
+  let settled = false; // true cuando el avatar ya llegó al escenario y debe seguirlo
 
   /** Progreso 0..1 del scroll dentro de la sección. */
   function readProgress() {
@@ -36,15 +37,17 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
     return rect.top <= middle && rect.bottom >= middle;
   }
 
+  /** Centro del escenario en pantalla (sigue al escenario mientras se mueve con el scroll). */
   function stageSpot() {
-    const box = (stage || section).getBoundingClientRect();
-    const top = Math.max(box.top, 0);
-    const bottom = Math.min(box.bottom, window.innerHeight);
-    const height = Math.max(0, bottom - top);
+    const el = stage || section;
+    const box = el.getBoundingClientRect();
+    // Se usa el alto real del escenario (no la parte visible) para que el tamaño no cambie.
+    const height = Math.min(el.offsetHeight || box.height, window.innerHeight);
     const zoom = Math.min(1.6, Math.max(1, (height * 0.85) / avatar.size.height));
     return {
       x: box.left + box.width / 2,
-      y: top + height / 2 + (avatar.size.height * zoom) / 2,
+      // Pies a media altura + medio avatar: el avatar queda centrado en el escenario.
+      y: box.top + box.height / 2 + (avatar.size.height * zoom * 0.95) / 2,
       zoom,
     };
   }
@@ -60,12 +63,20 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
       if (!active) return;
       avatar.face("right");
       await avatar.play("turn");
-      await Promise.all([avatar.moveTo(spot.x, spot.y, { duration: 700 }), depth.setZoom(spot.zoom)]);
+      await Promise.all([
+        avatar.moveTo(spot.x, spot.y, { duration: 700, follow: () => stageSpot() }),
+        depth.setZoom(spot.zoom),
+      ]);
+      if (active) {
+        settled = true;
+        followStage();
+      }
     });
   }
 
   function leave() {
     active = false;
+    settled = false;
     onActiveChange?.(false);
     transition = transition.then(async () => {
       if (active) return;
@@ -83,20 +94,27 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
     raf = current === target ? 0 : requestAnimationFrame(tick);
   }
 
+  /** Mantiene al avatar pegado al escenario mientras la sección se desplaza. */
+  function followStage() {
+    if (!settled) return;
+    const spot = stageSpot();
+    avatar.setPosition(spot.x, spot.y);
+  }
+
   function onScroll() {
     const inside = isInside();
     if (inside && !active) enter();
     else if (!inside && active) leave();
     if (!active) return;
+    followStage();
     target = readProgress();
     if (!raf) raf = requestAnimationFrame(tick);
   }
 
   function onResize() {
     if (!active) return;
-    const spot = stageSpot();
-    avatar.setPosition(spot.x, spot.y);
-    depth.setZoom(spot.zoom, 0);
+    depth.setZoom(stageSpot().zoom, 0);
+    followStage();
   }
 
   window.addEventListener("scroll", onScroll, { passive: true });

@@ -265,100 +265,156 @@ function drawEye(ctx, x, y, pose, squash) {
   ctx.stroke();
 }
 
+// La cabeza se dibuja como una esfera: cada rasgo tiene una "longitud" en la esfera
+// y se proyecta según el ángulo de giro. Así el perfil se ve redondo y no aplastado.
+const HEAD_R = 190;
+
+/** Proyecta un punto de la superficie de la cabeza. */
+function project(cx, longitude, turn) {
+  const a = turn + longitude;
+  return { x: cx + HEAD_R * 0.96 * Math.sin(a), depth: Math.cos(a) };
+}
+
+/** Región de la cara (hemisferio frontal) proyectada en 2D. */
+function faceRegionPath(ctx, cx, cy, turn) {
+  const s = Math.sin(turn);
+  const c = Math.cos(turn);
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (s < 0) ctx.scale(-1, 1);
+  ctx.beginPath();
+  // Media circunferencia del lado hacia el que mira la cara...
+  ctx.arc(0, 0, HEAD_R, -Math.PI / 2, Math.PI / 2, false);
+  // ...cerrada por el "terminador": una elipse de ancho R·|cos|.
+  const rx = Math.max(0.1, HEAD_R * Math.abs(c));
+  if (c >= 0) ctx.ellipse(0, 0, rx, HEAD_R, 0, Math.PI / 2, Math.PI * 1.5, false);
+  else ctx.ellipse(0, 0, rx, HEAD_R, 0, Math.PI / 2, -Math.PI / 2, true);
+  ctx.closePath();
+  ctx.restore();
+}
+
 function drawHead(ctx, pose) {
   const cx = 384;
-  const cy = 330;
-  const facing = Math.cos(pose.turn); // 1 de frente, -1 de espaldas
-  const side = Math.sin(pose.turn); // desplazamiento lateral de la cara
-  const squash = Math.max(0.12, Math.abs(facing));
+  const cy = 340;
+  const turn = pose.turn;
+  const facing = Math.cos(turn);
 
   ctx.save();
   ctx.translate(cx, cy + 150);
   ctx.rotate(pose.headTilt);
   ctx.translate(-cx, -(cy + 150));
 
-  // Pelo de atrás
-  ellipse(ctx, cx, cy - 10, 214, 222, COLORS.hair);
+  // Coletas (detrás de la cabeza)
+  [-1, 1].forEach((side) => {
+    const p = project(cx, side * (Math.PI / 2 + 0.15), turn);
+    const x = cx + (p.x - cx) * 1.18;
+    ellipse(ctx, x, cy + 110, 44, 122, COLORS.hair, side * 0.15 * Math.max(0.3, Math.abs(facing)));
+  });
+
+  // Pelo de atrás y cabeza completa en color pelo
+  ellipse(ctx, cx, cy - 12, HEAD_R + 24, HEAD_R + 30, COLORS.hair);
   ctx.fillStyle = COLORS.hair;
   ctx.beginPath();
   ctx.moveTo(cx - 205, cy);
-  ctx.quadraticCurveTo(cx - 240, cy + 220, cx - 150, cy + 260);
-  ctx.lineTo(cx + 150, cy + 260);
-  ctx.quadraticCurveTo(cx + 240, cy + 220, cx + 205, cy);
+  ctx.quadraticCurveTo(cx - 235, cy + 200, cx - 150, cy + 245);
+  ctx.lineTo(cx + 150, cy + 245);
+  ctx.quadraticCurveTo(cx + 235, cy + 200, cx + 205, cy);
   ctx.fill();
 
-  // Coletas a los lados, detrás de la cabeza (se acercan al centro con el giro)
-  [-1, 1].forEach((s) => {
-    const tx = cx + s * 222 * squash - side * 40;
-    ellipse(ctx, tx, cy + 120, 42, 120, COLORS.hair, s * 0.15);
-  });
+  // Cara (solo la parte visible del hemisferio frontal)
+  if (facing > -0.98) {
+    ctx.save();
+    faceRegionPath(ctx, cx, cy, turn);
+    ctx.fillStyle = COLORS.skin;
+    ctx.fill();
+    ctx.clip();
 
-  if (facing > 0) {
-    // Cara
-    ellipse(ctx, cx, cy + 20, 182, 186, COLORS.skin);
-    const fx = side * 115;
     // Rubor
-    ellipse(ctx, cx - 105 * squash + fx, cy + 95, 34 * squash, 18, COLORS.blush);
-    ellipse(ctx, cx + 105 * squash + fx, cy + 95, 34 * squash, 18, COLORS.blush);
+    [-1, 1].forEach((side) => {
+      const p = project(cx, side * 0.62, turn);
+      if (p.depth > 0.1) ellipse(ctx, p.x, cy + 95, 34 * p.depth, 18, COLORS.blush);
+    });
     // Ojos
-    drawEye(ctx, cx - 72 * squash + fx, cy + 30, pose, squash);
-    drawEye(ctx, cx + 72 * squash + fx, cy + 30, pose, squash);
-    // Boca
-    const mx = cx + fx;
-    const my = cy + 122;
-    if (pose.mouth > 0.08) {
-      ellipse(ctx, mx, my, 22 * squash + pose.mouth * 6, 6 + pose.mouth * 26, "#7a2238");
-      ellipse(ctx, mx, my + 4 + pose.mouth * 12, 12 * squash, 4 + pose.mouth * 8, "#ff7f96");
-    } else {
-      ctx.strokeStyle = COLORS.line;
-      ctx.lineWidth = 7;
+    [-1, 1].forEach((side) => {
+      const p = project(cx, side * 0.4, turn);
+      if (p.depth > 0.12) drawEye(ctx, p.x, cy + 30, pose, Math.max(0.42, p.depth));
+    });
+    // Nariz (se nota más de perfil)
+    const nose = project(cx, 0, turn);
+    if (nose.depth > 0.05 && Math.abs(Math.sin(turn)) > 0.25) {
+      ctx.strokeStyle = COLORS.skinShade;
+      ctx.lineWidth = 6;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(mx - 20 * squash, my);
-      ctx.quadraticCurveTo(mx, my + 18 * pose.smile, mx + 20 * squash, my);
+      ctx.moveTo(nose.x, cy + 70);
+      ctx.lineTo(nose.x + Math.sign(Math.sin(turn)) * 10, cy + 86);
       ctx.stroke();
     }
-    // Flequillo
-    ctx.fillStyle = COLORS.hair;
-    ctx.beginPath();
-    ctx.moveTo(cx - 200, cy + 10);
-    ctx.quadraticCurveTo(cx - 190, cy - 210, cx, cy - 222);
-    ctx.quadraticCurveTo(cx + 190, cy - 210, cx + 200, cy + 10);
-    const tips = 6;
-    for (let i = tips; i >= 0; i--) {
-      const px = cx - 200 + (400 / tips) * i + fx * 0.4;
-      const py = i % 2 === 0 ? cy - 40 : cy - 105;
-      ctx.lineTo(px, py);
+    // Boca
+    const mouth = project(cx, 0, turn);
+    if (mouth.depth > 0.1) {
+      const w = Math.max(0.45, mouth.depth);
+      const mx = mouth.x;
+      const my = cy + 122;
+      if (pose.mouth > 0.08) {
+        ellipse(ctx, mx, my, 22 * w + pose.mouth * 6, 6 + pose.mouth * 26, "#7a2238");
+        ellipse(ctx, mx, my + 4 + pose.mouth * 12, 12 * w, 4 + pose.mouth * 8, "#ff7f96");
+      } else {
+        ctx.strokeStyle = COLORS.line;
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(mx - 20 * w, my);
+        ctx.quadraticCurveTo(mx, my + 18 * pose.smile, mx + 20 * w, my);
+        ctx.stroke();
+      }
     }
-    ctx.closePath();
-    ctx.fill();
-    // Brillo del pelo
-    ctx.strokeStyle = COLORS.hairLight;
-    ctx.lineWidth = 12;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.arc(cx - 40 + fx * 0.3, cy - 120, 90, Math.PI * 1.15, Math.PI * 1.45);
-    ctx.stroke();
-  } else {
-    // De espaldas: solo pelo
-    ellipse(ctx, cx, cy - 10, 210, 220, COLORS.hair);
-    ctx.strokeStyle = COLORS.hairLight;
-    ctx.lineWidth = 12;
-    ctx.beginPath();
-    ctx.arc(cx, cy - 20, 150, Math.PI * 1.2, Math.PI * 1.8);
-    ctx.stroke();
+    ctx.restore();
   }
 
-  // Pasadores del pelo (solo de frente)
-  if (facing > 0.3) {
-    [-1, 1].forEach((s) => circle(ctx, cx + s * 205 * squash + side * 60, cy - 60, 18, COLORS.shoes));
+  // Flequillo: casquete de pelo arriba y mechones que siguen el giro
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 12, HEAD_R + 24, HEAD_R + 30, 0, 0, TAU);
+  ctx.clip();
+  ctx.fillStyle = COLORS.hair;
+  ctx.fillRect(cx - 260, cy - 260, 520, 150);
+  const tips = 7;
+  for (let i = 0; i < tips; i++) {
+    const longitude = -1.25 + (2.5 / (tips - 1)) * i;
+    const p = project(cx, longitude, turn);
+    if (p.depth <= 0) continue;
+    const half = 34 * p.depth + 6;
+    const tipY = i % 2 === 0 ? cy - 30 : cy - 70;
+    ctx.beginPath();
+    ctx.moveTo(p.x - half * 1.6, cy - 112);
+    ctx.lineTo(p.x + half * 1.6, cy - 112);
+    ctx.lineTo(p.x + half * 0.2, tipY);
+    ctx.closePath();
+    ctx.fill();
   }
+  ctx.restore();
+
+  // Brillo del pelo
+  ctx.strokeStyle = COLORS.hairLight;
+  ctx.lineWidth = 12;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(cx - 40 * facing, cy - 130, 92, Math.PI * 1.15, Math.PI * 1.45);
+  ctx.stroke();
+
+  // Pasadores
+  [-1, 1].forEach((side) => {
+    const p = project(cx, side * 1.12, turn);
+    if (p.depth > 0.1) circle(ctx, cx + (p.x - cx) * 1.08, cy - 70, 18, COLORS.shoes);
+  });
   ctx.restore();
 }
 
 function drawBody(ctx, pose) {
   const facing = Math.cos(pose.turn);
-  const squash = Math.max(0.25, Math.abs(facing));
+  // De perfil el cuerpo conserva grosor (no se vuelve una línea).
+  const squash = 0.62 + 0.38 * Math.abs(facing);
   ctx.save();
   ctx.translate(384, 0);
   ctx.scale(squash, 1);
@@ -375,7 +431,7 @@ function drawBody(ctx, pose) {
   ctx.quadraticCurveTo(384, 905, 256, 880);
   ctx.closePath();
   ctx.fill();
-  if (facing > 0) {
+  if (facing > 0.4) {
     // Cuello blanco estilo marinero
     ctx.fillStyle = COLORS.collar;
     ctx.beginPath();
@@ -391,7 +447,7 @@ function drawBody(ctx, pose) {
 
 function drawLegs(ctx, pose) {
   const facing = Math.cos(pose.turn);
-  const squash = Math.max(0.3, Math.abs(facing));
+  const squash = 0.55 + 0.45 * Math.abs(facing);
   const lift = pose.lift;
   ctx.save();
   ctx.translate(384, 0);

@@ -145,14 +145,18 @@ export class Avatar {
     this.applyTransform();
   }
 
-  /** Mueve los pies del avatar a (x, y) con easing. */
-  moveTo(x, y, { duration = 900 } = {}) {
+  /**
+   * Mueve los pies del avatar a (x, y) con easing.
+   * Con `follow` el destino se recalcula en cada frame (por ejemplo, si la página hace scroll).
+   */
+  moveTo(x, y, { duration = 900, follow } = {}) {
     cancelAnimationFrame(this.moveRaf);
     const from = { ...this.position };
-    const to = { x, y };
+    const target = follow || (() => ({ x, y }));
     const time = this.reducedMotion ? 0 : duration;
     if (time <= 0) {
-      this.setPosition(x, y);
+      const to = target();
+      this.setPosition(to.x, to.y);
       return Promise.resolve();
     }
     const start = performance.now();
@@ -160,6 +164,7 @@ export class Avatar {
       const step = (now) => {
         const t = Math.min(1, (now - start) / time);
         const k = easeInOutCubic(t);
+        const to = target();
         this.setPosition(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k);
         if (t < 1) this.moveRaf = requestAnimationFrame(step);
         else resolve();
