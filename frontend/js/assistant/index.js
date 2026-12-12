@@ -6,6 +6,8 @@ import { createScrollStory } from "./scroll.js";
 import { createBubbles } from "./bubbles.js";
 import { createChat } from "./chat.js";
 import { createChatBar } from "./ui.js";
+import { scanElements, createActionQueue } from "./actions.js";
+import { createPointer } from "./pointer.js";
 
 const FIRST_ANIMATIONS = ["idle", "wave"];
 
@@ -47,6 +49,7 @@ export function createAssistant(options = {}) {
   let bubbles = null;
   let story = null;
   let busy = false;
+  let queue = null;
   const chat = createChat({ apiBase });
   const chatBar = withChat ? createChatBar({ onSubmit: (text) => ask(text) }) : null;
   if (chatBar) cleanups.push(() => chatBar.destroy());
@@ -123,6 +126,13 @@ export function createAssistant(options = {}) {
     if (greet) avatar.play("wave");
     else avatar.play("idle");
 
+    const pointer = createPointer({ avatar, reducedMotion });
+    queue = createActionQueue({
+      click_element: (el) => pointer.clickElement(el),
+      point_at: (el) => pointer.pointAt(el),
+      scroll_to: (el) => pointer.scrollTo(el),
+    });
+
     bubbles = createBubbles({ avatar, reducedMotion });
     cleanups.push(() => bubbles.destroy());
     if (greet && greeting) setTimeout(() => !busy && bubbles.show(greeting), 500);
@@ -185,18 +195,41 @@ export function createAssistant(options = {}) {
       act("think");
       let reply;
       try {
-        reply = await chat.send(text.trim());
+        reply = await chat.send(text.trim(), { pageElements: scanElements() });
       } catch (error) {
         thought.close();
         await say(error.friendly || "Algo salió mal. Intenta otra vez.", { emotion: "thinking" });
         return null;
       }
       thought.close();
-      await say(reply.text, { emotion: reply.emotion });
+      if (reply.actions?.length) {
+        // Dice su frase y, mientras se lee, hace las acciones en orden.
+        act("talk");
+        const bubble = bubbles.show(reply.text, { variant: "normal" });
+        await bubble.done;
+        await runActions(reply.actions);
+      } else {
+        await say(reply.text, { emotion: reply.emotion });
+      }
       return reply;
     } finally {
       busy = false;
       chatBar?.setBusy(false);
+    }
+  }
+
+  /** Ejecuta acciones [{ name, args: { id } }] en cola y luego regresa a su lugar. */
+  async function runActions(actions) {
+    await ready;
+    await story?.pause();
+    try {
+      await queue.run(actions);
+    } finally {
+      story?.resume();
+      if (!story?.active) {
+        await goHome();
+        act("idle");
+      }
     }
   }
 
@@ -222,6 +255,7 @@ export function createAssistant(options = {}) {
     goHome,
     say,
     ask,
+    runActions,
     get history() {
       return chat.history;
     },

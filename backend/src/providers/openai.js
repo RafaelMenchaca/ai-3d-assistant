@@ -1,7 +1,7 @@
 // Proveedor OpenAI (Responses API). Toda la lógica específica de OpenAI vive aquí.
 import OpenAI from "openai";
 
-const EMOTIONS = ["neutral", "happy", "thinking", "surprised"];
+import { EMOTIONS } from "../tools.js";
 
 let client = null;
 function getClient() {
@@ -32,10 +32,10 @@ const replyFormat = {
 };
 
 /**
- * @param {{ system: string, messages: Array<{ role: "user" | "assistant", content: string }> }} input
- * @returns {Promise<{ text: string, emotion: string, actions: Array }>}
+ * @param {{ system: string, messages: Array<{ role: "user" | "assistant", content: string }>, tools?: Array }} input
+ * @returns {Promise<{ text: string, emotion: string, calls: Array<{ name: string, args: object }> }>}
  */
-export async function chat({ system, messages }) {
+export async function chat({ system, messages, tools = [] }) {
   const openai = getClient();
   const response = await openai.responses.create({
     model: process.env.CHAT_MODEL || "gpt-6-luna",
@@ -44,8 +44,22 @@ export async function chat({ system, messages }) {
     reasoning: { effort: process.env.CHAT_REASONING || "none" },
     max_output_tokens: Number(process.env.CHAT_MAX_TOKENS) || 300,
     text: { format: replyFormat },
+    tools,
+    tool_choice: tools.length ? "auto" : undefined,
+    parallel_tool_calls: true,
     store: false,
   });
+
+  // Llamadas a funciones (function calling). El servidor no las ejecuta.
+  const calls = (response.output || [])
+    .filter((item) => item.type === "function_call")
+    .map((item) => {
+      try {
+        return { name: item.name, args: JSON.parse(item.arguments || "{}") };
+      } catch {
+        return { name: item.name, args: {} };
+      }
+    });
 
   let parsed = {};
   try {
@@ -54,9 +68,9 @@ export async function chat({ system, messages }) {
     parsed = { text: response.output_text };
   }
   return {
-    text: String(parsed.text || "").trim() || "Mmm… no sé qué decir.",
+    text: String(parsed.text || "").trim(),
     emotion: EMOTIONS.includes(parsed.emotion) ? parsed.emotion : "neutral",
-    actions: [],
+    calls,
   };
 }
 

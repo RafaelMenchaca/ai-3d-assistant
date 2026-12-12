@@ -2,7 +2,7 @@
 
 Asistente de IA que vive en una página web: un personaje 2D estilo anime que parece 3D (secuencias de frames en `<canvas>`), conversa por API, puede hablar o usar globos de cómic, y hace click en los botones de la página con su mano.
 
-> Estado: **Fase 3** (chat con IA y globos de cómic). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
+> Estado: **Fase 4** (la asistente interactúa con la página). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
 
 ## Estructura
 
@@ -15,6 +15,7 @@ ai-3d-assistant/
     src/index.js      Express, CORS, rutas /api y errores amables
     src/routes/chat.js  POST /api/chat (historial recortado a 12 mensajes)
     src/persona.js    personalidad de la asistente (edítala aquí)
+    src/tools.js      acciones que la IA puede pedir (function calling)
     src/providers/    openai.js (Responses API), mock.js (pruebas sin clave), index.js
     .env.example
   frontend/           HTML + CSS + JS puro con módulos ES, sin build
@@ -22,7 +23,7 @@ ai-3d-assistant/
     css/              demo.css (página) y assistant.css (asistente, prefijo aia-)
     js/main.js        arranca la asistente en la página demo
     js/assistant/     index.js (createAssistant), avatar.js, frames.js, placeholder.js, depth.js,
-                      scroll.js, chat.js, bubbles.js, ui.js, debug.js
+                      scroll.js, chat.js, bubbles.js, ui.js, actions.js, pointer.js, debug.js
     avatar/           manifest.json y frames/ (tus imágenes)
     dev-server.js     servidor estático local (sin dependencias)
   docs/SPEC.md        especificación por fases
@@ -96,6 +97,19 @@ Escribe en la barra de abajo. La asistente piensa (globo de nube con puntitos), 
 - El historial dura mientras la pestaña esté abierta (sessionStorage).
 - Desde la consola (con `?debug`): `assistant.say("Hola", { emotion: "happy" })` o `assistant.ask("¿quién eres?")`.
 
+## Interacción con la página
+
+Pídele cosas como "cambia el tema", "abre contacto", "señala el botón de sorpresa" o "llévame a proyectos". La asistente va hasta el botón, lo señala, lo toca (con una onda) y el botón se activa de verdad; después celebra y vuelve a su esquina.
+
+Para que pueda tocar un elemento de tu página, márcalo:
+
+```html
+<button data-ai-id="contact" data-ai-label="Botón de contacto">Contacto</button>
+<section data-ai-id="projects" data-ai-label="Sección de proyectos">…</section>
+```
+
+En cada mensaje, el navegador manda la lista de elementos marcados; la IA solo puede usar esos ids (`click_element`, `point_at`, `scroll_to`, `set_emotion`) y el navegador vuelve a validar antes de ejecutar. Si pides un botón que no existe, te lo dice sin hacer nada.
+
 ## Avatar
 
 Mientras no haya imágenes, la página dibuja un personaje placeholder en canvas. Para usar tu propio personaje:
@@ -131,7 +145,7 @@ Abre http://localhost:5173/?debug para reproducir cada animación, girar el pers
 0. Base del proyecto ✓
 1. Motor del avatar con placeholders ✓
 2. Efecto Apple con scroll ✓
-3. Chat con IA y globos de cómic ← actual
-4. Interacción con la página
+3. Chat con IA y globos de cómic ✓
+4. Interacción con la página ← actual
 5. Voz
 6. Pulido y portabilidad

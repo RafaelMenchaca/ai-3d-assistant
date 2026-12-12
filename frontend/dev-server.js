@@ -40,6 +40,16 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("No encontrado");
   }
-}).listen(PORT, () => {
-  console.log(`Frontend en http://localhost:${PORT}`);
-});
+})
+  .on("error", (err) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`El puerto ${PORT} ya está en uso: probablemente ya tienes otro "npm run dev" abierto.`);
+      console.error("Ciérralo (Ctrl+C en esa terminal) o usa esa misma ventana.");
+    } else {
+      console.error(err);
+    }
+    process.exit(1);
+  })
+  .listen(PORT, () => {
+    console.log(`Frontend en http://localhost:${PORT}`);
+  });

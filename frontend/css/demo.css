@@ -187,3 +187,6 @@ button:active { transform: translateY(0) scale(0.97); }
   .api-status { font-size: 0.75rem; }
   main { padding: 0 1.2rem 6rem; }
 }
+
+/* Que la cabecera fija no tape las secciones al hacer scroll hasta ellas */
+section[id] { scroll-margin-top: 70px; }

@@ -21,6 +21,7 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
   let raf = 0;
   let transition = Promise.resolve();
   let settled = false; // true cuando el avatar ya llegó al escenario y debe seguirlo
+  let paused = false; // durante las acciones (click, señalar) la sección no controla al avatar
 
   /** Progreso 0..1 del scroll dentro de la sección. */
   function readProgress() {
@@ -102,6 +103,7 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
   }
 
   function onScroll() {
+    if (paused) return;
     const inside = isInside();
     if (inside && !active) enter();
     else if (!inside && active) leave();
@@ -125,6 +127,24 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
   return {
     get active() {
       return active;
+    },
+    /** Suelta al avatar (sin zoom) y deja de controlarlo hasta resume(). */
+    async pause() {
+      paused = true;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (active) {
+        active = false;
+        settled = false;
+        onActiveChange?.(false);
+        await transition;
+        await depth.setZoom(1, 400);
+      }
+    },
+    /** Vuelve a seguir el scroll (si la sección está en pantalla, el avatar regresa al escenario). */
+    resume() {
+      paused = false;
+      onScroll();
     },
     destroy() {
       cancelAnimationFrame(raf);
