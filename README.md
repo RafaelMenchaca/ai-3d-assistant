@@ -2,7 +2,7 @@
 
 Asistente de IA que vive en una página web: un personaje 2D estilo anime que parece 3D (secuencias de frames en `<canvas>`), conversa por API, puede hablar o usar globos de cómic, y hace click en los botones de la página con su mano.
 
-> Estado: **Fase 4** (la asistente interactúa con la página). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
+> Estado: **Fase 5** (voz y micrófono). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
 
 ## Estructura
 
@@ -14,6 +14,7 @@ ai-3d-assistant/
   backend/            API en Node.js + Express (proxy hacia la IA, la clave nunca llega al navegador)
     src/index.js      Express, CORS, rutas /api y errores amables
     src/routes/chat.js  POST /api/chat (historial recortado a 12 mensajes)
+    src/routes/voice.js POST /api/tts (texto a voz) y POST /api/stt (voz a texto)
     src/persona.js    personalidad de la asistente (edítala aquí)
     src/tools.js      acciones que la IA puede pedir (function calling)
     src/providers/    openai.js (Responses API), mock.js (pruebas sin clave), index.js
@@ -23,7 +24,7 @@ ai-3d-assistant/
     css/              demo.css (página) y assistant.css (asistente, prefijo aia-)
     js/main.js        arranca la asistente en la página demo
     js/assistant/     index.js (createAssistant), avatar.js, frames.js, placeholder.js, depth.js,
-                      scroll.js, chat.js, bubbles.js, ui.js, actions.js, pointer.js, debug.js
+                      scroll.js, chat.js, bubbles.js, ui.js, actions.js, pointer.js, voice.js, debug.js
     avatar/           manifest.json y frames/ (tus imágenes)
     dev-server.js     servidor estático local (sin dependencias)
   docs/SPEC.md        especificación por fases
@@ -73,7 +74,10 @@ También puedes servir `frontend/` con la extensión **Live Server** de VS Code 
 | `CHAT_REASONING` | `none` (más rápido), `low` o `medium`. |
 | `CHAT_MAX_TOKENS` | Tope de tokens por respuesta (300). |
 | `RATE_LIMIT_PER_MINUTE` | Mensajes por minuto permitidos por IP (20). |
-| `TTS_MODEL`, `TTS_VOICE`, `STT_MODEL` | Voz y micrófono (Fase 5). |
+| `TTS_MODEL` | Voz: `gpt-4o-mini-tts` (OpenAI la apaga el 6/ene/2027) o `none` para usar siempre la voz gratis del navegador. |
+| `TTS_VOICE` | Voz de OpenAI: `marin` (por defecto), `cedar`, `coral`, `nova`, `shimmer`… |
+| `TTS_INSTRUCTIONS` | Estilo de la voz (opcional). |
+| `STT_MODEL` | Micrófono: `gpt-transcribe`. |
 | `PORT` | Puerto del backend (3000). |
 | `CORS_ORIGINS` | Orígenes extra (dominios reales al desplegar). Cualquier `localhost` ya está permitido. |
 
@@ -96,6 +100,14 @@ Escribe en la barra de abajo. La asistente piensa (globo de nube con puntitos), 
 - Sin clave en `.env`, la asistente lo explica en un globo. Para probar la interfaz sin clave, usa `AI_PROVIDER=mock`.
 - El historial dura mientras la pestaña esté abierta (sessionStorage).
 - Desde la consola (con `?debug`): `assistant.say("Hola", { emotion: "happy" })` o `assistant.ask("¿quién eres?")`.
+
+## Voz
+
+- El botón 🔇/🔊 de la barra activa la voz (apagada por defecto; se recuerda en el navegador).
+- **Con voz:** la asistente habla y mueve la boca según el volumen (lip-sync aproximado), con subtítulos pequeños arriba de la barra.
+- **Sin voz:** responde en globos de cómic, sin llamar a `/api/tts`.
+- Si la voz de OpenAI no está disponible (sin clave, `TTS_MODEL=none` o después del 6 de enero de 2027), usa automáticamente la voz del navegador. Si tampoco hay, vuelve a los globos.
+- **Micrófono:** click en 🎤 para empezar a hablar y otro click para enviar. Se transcribe con `gpt-transcribe` y se manda como mensaje. Si niegas el permiso, te lo explica en un globo.
 
 ## Interacción con la página
 
@@ -146,6 +158,6 @@ Abre http://localhost:5173/?debug para reproducir cada animación, girar el pers
 1. Motor del avatar con placeholders ✓
 2. Efecto Apple con scroll ✓
 3. Chat con IA y globos de cómic ✓
-4. Interacción con la página ← actual
-5. Voz
+4. Interacción con la página ✓
+5. Voz ← actual
 6. Pulido y portabilidad

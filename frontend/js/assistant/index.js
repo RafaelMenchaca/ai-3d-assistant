@@ -8,6 +8,7 @@ import { createChat } from "./chat.js";
 import { createChatBar } from "./ui.js";
 import { scanElements, createActionQueue } from "./actions.js";
 import { createPointer } from "./pointer.js";
+import { createVoice } from "./voice.js";
 
 const FIRST_ANIMATIONS = ["idle", "wave"];
 
@@ -31,6 +32,7 @@ export function createAssistant(options = {}) {
     manifestUrl = "avatar/manifest.json",
     apiBase = "/api",
     chat: withChat = true,
+    audioDefault = false,
     height = Math.min(340, Math.round(window.innerHeight * 0.4)),
     debug = false,
     greet = true,
@@ -51,8 +53,26 @@ export function createAssistant(options = {}) {
   let busy = false;
   let queue = null;
   const chat = createChat({ apiBase });
-  const chatBar = withChat ? createChatBar({ onSubmit: (text) => ask(text) }) : null;
+  const voice = createVoice({ apiBase, avatar: { setRate: (rate) => avatar?.setRate(rate) } });
+  if (localStorage.getItem("aia-audio") === null && audioDefault) voice.setEnabled(true);
+  const chatBar = withChat
+    ? createChatBar({
+        onSubmit: (text) => ask(text),
+        onMic: () => toggleMic(),
+        onToggleAudio: (on) => voice.setEnabled(on),
+        audioOn: voice.enabled,
+      })
+    : null;
   if (chatBar) cleanups.push(() => chatBar.destroy());
+  const subtitle = document.createElement("div");
+  subtitle.className = "aia-subtitle";
+  subtitle.setAttribute("aria-live", "polite");
+  document.body.append(subtitle);
+  cleanups.push(() => {
+    voice.stop();
+    voice.cancelRecording();
+    subtitle.remove();
+  });
   loadComicFonts();
 
   // Estructura del DOM (todo con prefijo aia-)
@@ -172,15 +192,75 @@ export function createAssistant(options = {}) {
     return avatar.play(name);
   }
 
-  /** La asistente dice un texto en un globo (con animación de hablar). */
+  function showSubtitle(text) {
+    subtitle.textContent = text;
+    subtitle.classList.toggle("is-visible", Boolean(text));
+  }
+
+  /** Habla con voz (con subtítulos). Si la voz falla, devuelve false. */
+  async function speakAloud(text) {
+    if (!voice.enabled) return false;
+    act("talk");
+    showSubtitle(text);
+    try {
+      await voice.speak(text);
+      return true;
+    } catch (error) {
+      console.warn("[assistant] sin voz disponible", error);
+      return false;
+    } finally {
+      showSubtitle("");
+    }
+  }
+
+  /** La asistente dice un texto: con voz si el audio está activo, si no en un globo. */
   async function say(text, { emotion = "neutral" } = {}) {
     await ready;
-    const shout = emotion === "surprised" || (/^¡[^.?]{1,70}!$/.test(text.trim()) && text.length < 70);
-    act("talk");
-    const bubble = bubbles.show(text, { variant: shout ? "shout" : "normal" });
-    await bubble.done;
+    const spoke = await speakAloud(text);
+    if (!spoke) {
+      const shout = emotion === "surprised" || (/^¡[^.?]{1,70}!$/.test(text.trim()) && text.length < 70);
+      act("talk");
+      const bubble = bubbles.show(text, { variant: shout ? "shout" : "normal" });
+      await bubble.done;
+    }
     if (emotion === "happy") act("happy");
     else act("idle");
+  }
+
+  /** Micrófono: un click empieza a grabar, otro click envía lo que dijiste. */
+  async function toggleMic() {
+    await ready;
+    if (!voice.recording) {
+      if (busy) return;
+      try {
+        voice.stop();
+        bubbles.clear();
+        await voice.startRecording();
+        chatBar?.setRecording(true);
+        act("think"); // escuchando
+      } catch (error) {
+        await say(error.friendly || "No pude usar el micrófono.", { emotion: "thinking" });
+      }
+      return;
+    }
+    chatBar?.setRecording(false);
+    chatBar?.setBusy(true);
+    let text = "";
+    try {
+      text = await voice.stopRecording();
+    } catch (error) {
+      chatBar?.setBusy(false);
+      await say(error.friendly, { emotion: "thinking" });
+      return;
+    }
+    chatBar?.setBusy(false);
+    if (!text) {
+      await say("No escuché nada. ¿Lo intentamos otra vez?", { emotion: "thinking" });
+      return;
+    }
+    showSubtitle(`🎤 ${text}`);
+    setTimeout(() => subtitle.textContent === `🎤 ${text}` && showSubtitle(""), 2500);
+    await ask(text);
   }
 
   /** Envía un mensaje a la IA: piensa, responde en un globo y vuelve a idle. */
@@ -203,10 +283,12 @@ export function createAssistant(options = {}) {
       }
       thought.close();
       if (reply.actions?.length) {
-        // Dice su frase y, mientras se lee, hace las acciones en orden.
-        act("talk");
-        const bubble = bubbles.show(reply.text, { variant: "normal" });
-        await bubble.done;
+        // Dice su frase y luego hace las acciones en orden.
+        const spoke = await speakAloud(reply.text);
+        if (!spoke) {
+          act("talk");
+          await bubbles.show(reply.text, { variant: "normal" }).done;
+        }
         await runActions(reply.actions);
       } else {
         await say(reply.text, { emotion: reply.emotion });
@@ -256,6 +338,7 @@ export function createAssistant(options = {}) {
     say,
     ask,
     runActions,
+    voice,
     get history() {
       return chat.history;
     },

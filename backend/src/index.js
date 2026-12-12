@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { chatRouter } from "./routes/chat.js";
+import { voiceRouter } from "./routes/voice.js";
 import { rateLimit } from "./rateLimit.js";
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -34,6 +35,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api", rateLimit({ max: Number(process.env.RATE_LIMIT_PER_MINUTE) || 20 }), chatRouter);
+app.use("/api", rateLimit({ max: (Number(process.env.RATE_LIMIT_PER_MINUTE) || 20) * 2 }), voiceRouter);
 
 // Ruta desconocida dentro de /api
 app.use("/api", (_req, res) => {
@@ -69,7 +71,10 @@ function describeError(err) {
     return { status: 429, code: "provider_rate_limited", message: "La IA está saturada o se acabó el saldo. Intenta en un momento." };
   }
   if (err.status === 404 || err.code === "model_not_found") {
-    return { status: 502, code: "model_not_found", message: "No encuentro el modelo de IA. Revisa CHAT_MODEL en backend/.env." };
+    return { status: 502, code: "model_not_found", message: "No encuentro el modelo de IA. Revisa CHAT_MODEL, TTS_MODEL o STT_MODEL en backend/.env." };
+  }
+  if (err.code === "not_implemented") {
+    return { status: 501, code: "not_implemented", message: err.message };
   }
   if (err.status && err.status < 500) {
     return { status: err.status, code: err.code || "bad_request", message: err.message };

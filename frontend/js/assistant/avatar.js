@@ -44,6 +44,8 @@ export class Avatar {
     this.rafId = 0;
     this.moveRaf = 0;
     this.stateName = "idle";
+    this.rate = 1; // velocidad de reproducción (la voz la usa para el lip-sync)
+    this.lastTick = performance.now();
 
     this.resize();
     this.loop = this.loop.bind(this);
@@ -102,6 +104,7 @@ export class Avatar {
       this.current = {
         name,
         start: performance.now(),
+        clock: 0, // ms reproducidos, afectados por this.rate
         frame: anim.mode === "scrub" ? this.scrubFrame : 0,
         done: false,
         loop: isLoop,
@@ -216,15 +219,23 @@ export class Avatar {
     };
   }
 
+  /** Velocidad de la animación actual (1 = normal). */
+  setRate(rate) {
+    this.rate = Math.max(0.1, Math.min(3, rate));
+  }
+
   loop(now) {
     this.rafId = requestAnimationFrame(this.loop);
+    const dt = Math.min(100, now - this.lastTick);
+    this.lastTick = now;
     const cur = this.current;
     if (!cur) return;
+    cur.clock += dt * this.rate;
     const anim = this.animation(cur.name);
     const total = anim.frames;
 
     if (anim.mode !== "scrub" && !cur.done) {
-      let frame = Math.floor(((now - cur.start) / 1000) * this.fpsFor(cur.name));
+      let frame = Math.floor((cur.clock / 1000) * this.fpsFor(cur.name));
       if (cur.loop) {
         frame %= total;
       } else if (frame >= total) {

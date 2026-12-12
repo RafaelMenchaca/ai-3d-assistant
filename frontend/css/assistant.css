@@ -263,3 +263,51 @@
 @media (prefers-reduced-motion: reduce) {
   .aia-ripple, .aia-highlight-section { animation: none; }
 }
+
+/* Botones de voz y micrófono */
+.aia-chatbar-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(124 92 255 / 0.12);
+  color: #7c5cff;
+  font-size: 1.1rem;
+  cursor: pointer;
+  flex: none;
+}
+.aia-chatbar-icon:hover { background: rgb(124 92 255 / 0.22); }
+.aia-chatbar-icon[aria-pressed="true"] { background: #7c5cff; color: #fff; }
+.aia-chatbar-icon:disabled { opacity: 0.5; cursor: progress; }
+.aia-chatbar.is-recording [data-mic] {
+  background: #ff4f7b;
+  color: #fff;
+  animation: aia-rec 1s infinite;
+}
+@keyframes aia-rec { 50% { box-shadow: 0 0 0 8px rgb(255 79 123 / 0.25); } }
+
+/* Subtítulos cuando habla con voz */
+.aia-subtitle {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  z-index: 1003;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 0.45rem 0.9rem;
+  translate: -50% 0;
+  border-radius: 10px;
+  background: rgb(20 16 40 / 0.82);
+  color: #fff;
+  font: 600 0.95rem/1.4 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.aia-subtitle.is-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .aia-chatbar.is-recording [data-mic] { animation: none; }
+}

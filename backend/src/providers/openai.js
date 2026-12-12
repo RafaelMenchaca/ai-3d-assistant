@@ -1,5 +1,5 @@
 // Proveedor OpenAI (Responses API). Toda la lógica específica de OpenAI vive aquí.
-import OpenAI from "openai";
+import OpenAI, { toFile } from "openai";
 
 import { EMOTIONS } from "../tools.js";
 
@@ -74,10 +74,36 @@ export async function chat({ system, messages, tools = [] }) {
   };
 }
 
-export async function speak() {
-  throw Object.assign(new Error("La voz llega en la Fase 5."), { status: 501, code: "not_implemented" });
+/**
+ * Texto a voz. Devuelve { audio: Buffer, contentType }.
+ * Nota: gpt-4o-mini-tts se apaga el 6 de enero de 2027; el frontend usa la voz del navegador si esto falla.
+ */
+export async function speak({ text }) {
+  if ((process.env.TTS_MODEL || "").toLowerCase() === "none") {
+    throw Object.assign(new Error("Voz de OpenAI desactivada (TTS_MODEL=none)."), { status: 501, code: "not_implemented" });
+  }
+  const openai = getClient();
+  const response = await openai.audio.speech.create({
+    model: process.env.TTS_MODEL || "gpt-4o-mini-tts",
+    voice: process.env.TTS_VOICE || "marin",
+    input: text,
+    instructions:
+      process.env.TTS_INSTRUCTIONS ||
+      "Habla en español latino neutro, con voz alegre, juvenil y expresiva, como un personaje de anime amable.",
+    response_format: "mp3",
+  });
+  return { audio: Buffer.from(await response.arrayBuffer()), contentType: "audio/mpeg" };
 }
 
-export async function transcribe() {
-  throw Object.assign(new Error("El micrófono llega en la Fase 5."), { status: 501, code: "not_implemented" });
+/** Voz a texto. Recibe el audio grabado en el navegador y devuelve { text }. */
+export async function transcribe({ audio, contentType }) {
+  const openai = getClient();
+  const ext = contentType.includes("ogg") ? "ogg" : contentType.includes("mp4") ? "mp4" : contentType.includes("wav") ? "wav" : "webm";
+  const file = await toFile(audio, `grabacion.${ext}`, { type: contentType });
+  const result = await openai.audio.transcriptions.create({
+    model: process.env.STT_MODEL || "gpt-transcribe",
+    file,
+    language: "es",
+  });
+  return { text: (result.text || "").trim() };
 }
