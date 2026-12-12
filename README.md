@@ -2,7 +2,7 @@
 
 Asistente de IA que vive en una página web: un personaje 2D estilo anime que parece 3D (secuencias de frames en `<canvas>`), conversa por API, puede hablar o usar globos de cómic, y hace click en los botones de la página con su mano.
 
-> Estado: **Fase 2** (giro con scroll estilo Apple). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
+> Estado: **Fase 3** (chat con IA y globos de cómic). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
 
 ## Estructura
 
@@ -12,13 +12,17 @@ ai-3d-assistant/
   scripts/dev.js      arranca backend y frontend a la vez
   scripts/check-frames.js  revisa las imágenes del avatar
   backend/            API en Node.js + Express (proxy hacia la IA, la clave nunca llega al navegador)
-    src/index.js
+    src/index.js      Express, CORS, rutas /api y errores amables
+    src/routes/chat.js  POST /api/chat (historial recortado a 12 mensajes)
+    src/persona.js    personalidad de la asistente (edítala aquí)
+    src/providers/    openai.js (Responses API), mock.js (pruebas sin clave), index.js
     .env.example
   frontend/           HTML + CSS + JS puro con módulos ES, sin build
     index.html        página demo
     css/              demo.css (página) y assistant.css (asistente, prefijo aia-)
     js/main.js        arranca la asistente en la página demo
-    js/assistant/     index.js (createAssistant), avatar.js, frames.js, placeholder.js, depth.js, scroll.js, debug.js
+    js/assistant/     index.js (createAssistant), avatar.js, frames.js, placeholder.js, depth.js,
+                      scroll.js, chat.js, bubbles.js, ui.js, debug.js
     avatar/           manifest.json y frames/ (tus imágenes)
     dev-server.js     servidor estático local (sin dependencias)
   docs/SPEC.md        especificación por fases
@@ -62,11 +66,17 @@ También puedes servir `frontend/` con la extensión **Live Server** de VS Code 
 
 | Variable | Para qué |
 | --- | --- |
-| `OPENAI_API_KEY` | Tu clave de OpenAI (desde la Fase 3). Solo aquí, nunca en el frontend. |
-| `AI_PROVIDER` | Proveedor de IA (`openai`). |
-| `CHAT_MODEL`, `TTS_MODEL`, `TTS_VOICE`, `STT_MODEL` | Modelos (se definen en las Fases 3 y 5). |
+| `OPENAI_API_KEY` | Tu clave de OpenAI. Solo aquí, nunca en el frontend. |
+| `AI_PROVIDER` | `openai` para la IA real, `mock` para respuestas de prueba sin clave ni costo. |
+| `CHAT_MODEL` | Modelo de chat. Por defecto `gpt-6-luna` (rápido y barato). |
+| `CHAT_REASONING` | `none` (más rápido), `low` o `medium`. |
+| `CHAT_MAX_TOKENS` | Tope de tokens por respuesta (300). |
+| `RATE_LIMIT_PER_MINUTE` | Mensajes por minuto permitidos por IP (20). |
+| `TTS_MODEL`, `TTS_VOICE`, `STT_MODEL` | Voz y micrófono (Fase 5). |
 | `PORT` | Puerto del backend (3000). |
 | `CORS_ORIGINS` | Orígenes extra (dominios reales al desplegar). Cualquier `localhost` ya está permitido. |
+
+**Después de editar `backend/.env`, reinicia el backend** (Ctrl+C y `npm run dev`): el modo `--watch` recarga el código, no el `.env`.
 
 La URL del backend que usa el frontend está en `frontend/js/config.js`.
 
@@ -76,6 +86,15 @@ Elementos que la asistente podrá tocar (marcados con `data-ai-id` y `data-ai-la
 
 - Botones **Cambiar tema**, **Mostrar sorpresa** y **Contacto** (abre un modal).
 - Secciones **Proyectos**, **Sobre mí** y **Habilidades** para probar el scroll.
+
+## Chat
+
+Escribe en la barra de abajo. La asistente piensa (globo de nube con puntitos), responde en un globo de cómic con efecto máquina de escribir y vuelve a reposo. Si la respuesta es de sorpresa, sale un globo de grito.
+
+- Para cambiar su nombre o personalidad, edita `backend/src/persona.js`.
+- Sin clave en `.env`, la asistente lo explica en un globo. Para probar la interfaz sin clave, usa `AI_PROVIDER=mock`.
+- El historial dura mientras la pestaña esté abierta (sessionStorage).
+- Desde la consola (con `?debug`): `assistant.say("Hola", { emotion: "happy" })` o `assistant.ask("¿quién eres?")`.
 
 ## Avatar
 
@@ -111,8 +130,8 @@ Abre http://localhost:5173/?debug para reproducir cada animación, girar el pers
 
 0. Base del proyecto ✓
 1. Motor del avatar con placeholders ✓
-2. Efecto Apple con scroll ← actual
-3. Chat con IA y globos de cómic
+2. Efecto Apple con scroll ✓
+3. Chat con IA y globos de cómic ← actual
 4. Interacción con la página
 5. Voz
 6. Pulido y portabilidad

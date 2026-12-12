@@ -3,6 +3,9 @@ import { loadManifest, FrameStore } from "./frames.js";
 import { Avatar } from "./avatar.js";
 import { createDepth } from "./depth.js";
 import { createScrollStory } from "./scroll.js";
+import { createBubbles } from "./bubbles.js";
+import { createChat } from "./chat.js";
+import { createChatBar } from "./ui.js";
 
 const FIRST_ANIMATIONS = ["idle", "wave"];
 
@@ -10,6 +13,8 @@ const FIRST_ANIMATIONS = ["idle", "wave"];
  * Crea la asistente dentro de `container`.
  * @param {object} options
  * @param {HTMLElement} options.container
+ * @param {string} [options.apiBase]      URL base de la API (por ejemplo http://localhost:3000/api)
+ * @param {boolean} [options.chat]        muestra la barra de chat (por defecto true)
  * @param {string} [options.manifestUrl]  URL del manifest.json del avatar
  * @param {number} [options.height]       alto del avatar en px (CSS)
  * @param {boolean} [options.debug]       muestra el panel de depuración
@@ -22,9 +27,12 @@ export function createAssistant(options = {}) {
   const {
     container,
     manifestUrl = "avatar/manifest.json",
+    apiBase = "/api",
+    chat: withChat = true,
     height = Math.min(340, Math.round(window.innerHeight * 0.4)),
     debug = false,
     greet = true,
+    greeting = "¡Hola! Escríbeme abajo y platicamos.",
     scrollSection = null,
     onScrollProgress,
     onScrollActive,
@@ -36,6 +44,13 @@ export function createAssistant(options = {}) {
   let avatar = null;
   let frames = null;
   let destroyed = false;
+  let bubbles = null;
+  let story = null;
+  let busy = false;
+  const chat = createChat({ apiBase });
+  const chatBar = withChat ? createChatBar({ onSubmit: (text) => ask(text) }) : null;
+  if (chatBar) cleanups.push(() => chatBar.destroy());
+  loadComicFonts();
 
   // Estructura del DOM (todo con prefijo aia-)
   const root = document.createElement("div");
@@ -51,10 +66,15 @@ export function createAssistant(options = {}) {
   container.append(root);
   const el = (selector) => root.querySelector(selector);
 
-  const homePosition = (size) => ({
-    x: window.innerWidth - size.width / 2 - 16,
-    y: window.innerHeight - 12,
-  });
+  // Esquina inferior derecha; si la barra de chat quedaría debajo del avatar, se sube un poco.
+  const homePosition = (size) => {
+    let y = window.innerHeight - 12;
+    if (chatBar) {
+      const bar = chatBar.element.getBoundingClientRect();
+      if (bar.right > window.innerWidth - size.width - 16) y = bar.top - 4;
+    }
+    return { x: window.innerWidth - size.width / 2 - 16, y };
+  };
 
   const ready = (async () => {
     const manifest = await loadManifest(manifestUrl);
@@ -103,8 +123,12 @@ export function createAssistant(options = {}) {
     if (greet) avatar.play("wave");
     else avatar.play("idle");
 
+    bubbles = createBubbles({ avatar, reducedMotion });
+    cleanups.push(() => bubbles.destroy());
+    if (greet && greeting) setTimeout(() => !busy && bubbles.show(greeting), 500);
+
     if (scrollSection) {
-      const story = createScrollStory({
+      story = createScrollStory({
         avatar,
         section: scrollSection,
         stage: scrollSection.querySelector("[data-aia-stage]"),
@@ -132,6 +156,50 @@ export function createAssistant(options = {}) {
     throw error;
   });
 
+  /** Cambia la animación, salvo cuando el avatar está girando en la sección de scroll. */
+  function act(name) {
+    if (!avatar || story?.active) return Promise.resolve();
+    return avatar.play(name);
+  }
+
+  /** La asistente dice un texto en un globo (con animación de hablar). */
+  async function say(text, { emotion = "neutral" } = {}) {
+    await ready;
+    const shout = emotion === "surprised" || (/^¡[^.?]{1,70}!$/.test(text.trim()) && text.length < 70);
+    act("talk");
+    const bubble = bubbles.show(text, { variant: shout ? "shout" : "normal" });
+    await bubble.done;
+    if (emotion === "happy") act("happy");
+    else act("idle");
+  }
+
+  /** Envía un mensaje a la IA: piensa, responde en un globo y vuelve a idle. */
+  async function ask(text) {
+    if (busy || !text?.trim()) return;
+    busy = true;
+    chatBar?.setBusy(true);
+    try {
+      await ready;
+      bubbles.clear();
+      const thought = bubbles.thinking();
+      act("think");
+      let reply;
+      try {
+        reply = await chat.send(text.trim());
+      } catch (error) {
+        thought.close();
+        await say(error.friendly || "Algo salió mal. Intenta otra vez.", { emotion: "thinking" });
+        return null;
+      }
+      thought.close();
+      await say(reply.text, { emotion: reply.emotion });
+      return reply;
+    } finally {
+      busy = false;
+      chatBar?.setBusy(false);
+    }
+  }
+
   async function goHome() {
     if (!avatar) return;
     const home = homePosition(avatar.size);
@@ -152,6 +220,11 @@ export function createAssistant(options = {}) {
       await avatar.moveTo(x, y, opts);
     },
     goHome,
+    say,
+    ask,
+    get history() {
+      return chat.history;
+    },
     destroy() {
       destroyed = true;
       cleanups.forEach((fn) => fn());
@@ -160,4 +233,14 @@ export function createAssistant(options = {}) {
       root.remove();
     },
   };
+}
+
+/** Fuentes de cómic de Google Fonts (una sola vez por página). */
+function loadComicFonts() {
+  if (document.querySelector("link[data-aia-fonts]")) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.dataset.aiaFonts = "";
+  link.href = "https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap";
+  document.head.append(link);
 }

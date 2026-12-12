@@ -65,6 +65,7 @@ const debug = new URLSearchParams(location.search).has("debug");
 const assistant = createAssistant({
   container: document.querySelector("#assistant"),
   manifestUrl: "avatar/manifest.json",
+  apiBase: config.apiBase,
   debug,
   scrollSection: document.querySelector("#scroll-story"),
   onScrollProgress: updateStory,
