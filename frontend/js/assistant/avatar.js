@@ -12,9 +12,10 @@ export class Avatar {
    * @param {object} opts.manifest
    * @param {import("./frames.js").FrameStore} opts.frames
    * @param {{ width: number, height: number }} opts.size  tamaño en CSS px
+   * @param {number} [opts.pixelRatio]  resolución del canvas por cada CSS px
    * @param {boolean} [opts.reducedMotion]
    */
-  constructor({ root, canvas, manifest, frames, size, reducedMotion = false }) {
+  constructor({ root, canvas, manifest, frames, size, pixelRatio, reducedMotion = false }) {
     this.root = root;
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
@@ -25,7 +26,7 @@ export class Avatar {
 
     this.frameW = manifest.frameSize?.width ?? 768;
     this.frameH = manifest.frameSize?.height ?? 1024;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = pixelRatio ?? Math.min(window.devicePixelRatio || 1, 2);
 
     // Buffers para el fundido cruzado sin transparencias raras.
     this.bufCurrent = document.createElement("canvas");

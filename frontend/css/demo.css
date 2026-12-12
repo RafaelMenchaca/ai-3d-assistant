@@ -119,3 +119,71 @@ button:active { transform: translateY(0) scale(0.97); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Sección de scroll estilo Apple (Fase 2) */
+.story {
+  position: relative;
+  height: 300vh;
+  border-top: 1px solid var(--border);
+}
+.story-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 2rem;
+}
+.story-text { position: relative; min-height: 12rem; }
+.story-kicker {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.story-caption {
+  position: absolute;
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  line-height: 1.15;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.story-caption.is-active { opacity: 1; transform: none; }
+.story-progress {
+  position: absolute;
+  bottom: 0;
+  width: 60%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+.story-progress span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.story-stage {
+  height: 75vh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 18%, transparent), transparent);
+}
+@media (max-width: 720px) {
+  .story-sticky { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding-top: 5rem; }
+  .story-stage { height: 55vh; }
+}
+
+@media (max-width: 720px) {
+  .site-header { flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0.7rem 1rem; }
+  .site-header nav { order: 3; width: 100%; overflow-x: auto; gap: 0.9rem; font-size: 0.9rem; }
+  .api-status { font-size: 0.75rem; }
+  main { padding: 0 1.2rem 6rem; }
+}

@@ -2,7 +2,7 @@
 
 Asistente de IA que vive en una página web: un personaje 2D estilo anime que parece 3D (secuencias de frames en `<canvas>`), conversa por API, puede hablar o usar globos de cómic, y hace click en los botones de la página con su mano.
 
-> Estado: **Fase 1** (motor del avatar con placeholders). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
+> Estado: **Fase 2** (giro con scroll estilo Apple). El plan completo está en [docs/SPEC.md](docs/SPEC.md).
 
 ## Estructura
 
@@ -18,7 +18,7 @@ ai-3d-assistant/
     index.html        página demo
     css/              demo.css (página) y assistant.css (asistente, prefijo aia-)
     js/main.js        arranca la asistente en la página demo
-    js/assistant/     index.js (createAssistant), avatar.js, frames.js, placeholder.js, depth.js, debug.js
+    js/assistant/     index.js (createAssistant), avatar.js, frames.js, placeholder.js, depth.js, scroll.js, debug.js
     avatar/           manifest.json y frames/ (tus imágenes)
     dev-server.js     servidor estático local (sin dependencias)
   docs/SPEC.md        especificación por fases
@@ -89,6 +89,20 @@ Mientras no haya imágenes, la página dibuja un personaje placeholder en canvas
 
 Detalles en [frontend/avatar/frames/README.md](frontend/avatar/frames/README.md).
 
+### Giro con scroll
+
+La sección **360°** de la demo mide 300vh y tiene un escenario `position: sticky`. Al entrar, la asistente camina al escenario, crece y gira según el scroll (animación `turn`); al subir gira al revés y al salir regresa a su esquina. Para usarlo en otra página, marca la sección y su escenario:
+
+```html
+<section id="scroll-story" style="height: 300vh">
+  <div style="position: sticky; top: 0; height: 100vh">
+    <div data-aia-stage></div>
+  </div>
+</section>
+```
+
+y pasa `scrollSection: document.querySelector("#scroll-story")` a `createAssistant`.
+
 ### Panel de depuración
 
 Abre http://localhost:5173/?debug para reproducir cada animación, girar el personaje con el control `turn`, voltearlo, moverlo a un punto o hacer que toque lo que marques con un click.
@@ -96,8 +110,8 @@ Abre http://localhost:5173/?debug para reproducir cada animación, girar el pers
 ## Fases
 
 0. Base del proyecto ✓
-1. Motor del avatar con placeholders ← actual
-2. Efecto Apple con scroll
+1. Motor del avatar con placeholders ✓
+2. Efecto Apple con scroll ← actual
 3. Chat con IA y globos de cómic
 4. Interacción con la página
 5. Voz

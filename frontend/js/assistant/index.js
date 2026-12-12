@@ -2,6 +2,7 @@
 import { loadManifest, FrameStore } from "./frames.js";
 import { Avatar } from "./avatar.js";
 import { createDepth } from "./depth.js";
+import { createScrollStory } from "./scroll.js";
 
 const FIRST_ANIMATIONS = ["idle", "wave"];
 
@@ -13,14 +14,20 @@ const FIRST_ANIMATIONS = ["idle", "wave"];
  * @param {number} [options.height]       alto del avatar en px (CSS)
  * @param {boolean} [options.debug]       muestra el panel de depuración
  * @param {boolean} [options.greet]       saluda al cargar
+ * @param {HTMLElement} [options.scrollSection]  sección alta donde el avatar gira con el scroll
+ * @param {(progress: number) => void} [options.onScrollProgress]
+ * @param {(active: boolean) => void} [options.onScrollActive]
  */
 export function createAssistant(options = {}) {
   const {
     container,
     manifestUrl = "avatar/manifest.json",
-    height = 340,
+    height = Math.min(340, Math.round(window.innerHeight * 0.4)),
     debug = false,
     greet = true,
+    scrollSection = null,
+    onScrollProgress,
+    onScrollActive,
   } = options;
   if (!container) throw new Error("createAssistant: falta options.container");
 
@@ -56,7 +63,8 @@ export function createAssistant(options = {}) {
     root.style.setProperty("--aia-width", `${size.width}px`);
     root.style.setProperty("--aia-height", `${size.height}px`);
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Con escenario de scroll el avatar se agranda, así que se dibuja con más resolución.
+    const dpr = Math.min((window.devicePixelRatio || 1) * (scrollSection ? 1.5 : 1), 3);
     frames = new FrameStore(manifest, {
       width: Math.round(size.width * dpr),
       height: Math.round(size.height * dpr),
@@ -65,7 +73,7 @@ export function createAssistant(options = {}) {
     await Promise.all(FIRST_ANIMATIONS.map((name) => frames.ensure(name)));
     if (destroyed) return null;
 
-    avatar = new Avatar({ root, canvas: el(".aia-canvas"), manifest, frames, size, reducedMotion });
+    avatar = new Avatar({ root, canvas: el(".aia-canvas"), manifest, frames, size, pixelRatio: dpr, reducedMotion });
     avatar.showLabels = debug;
     avatar.isHome = true;
     avatar.setPosition(homePosition(size).x, homePosition(size).y);
@@ -94,6 +102,19 @@ export function createAssistant(options = {}) {
 
     if (greet) avatar.play("wave");
     else avatar.play("idle");
+
+    if (scrollSection) {
+      const story = createScrollStory({
+        avatar,
+        section: scrollSection,
+        stage: scrollSection.querySelector("[data-aia-stage]"),
+        depth,
+        goHome: () => goHome(),
+        onProgress: onScrollProgress,
+        onActiveChange: onScrollActive,
+      });
+      cleanups.push(() => story.destroy());
+    }
 
     const others = Object.keys(manifest.animations).filter((n) => !FIRST_ANIMATIONS.includes(n));
     Promise.all(others.map((name) => frames.ensure(name)));

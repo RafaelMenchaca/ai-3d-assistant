@@ -8,6 +8,8 @@ export function createDepth({ avatar, tiltEl, glowEl, shadowEl, depthEl, reduced
   let target = { rx: 0, ry: 0 };
   let current = { rx: 0, ry: 0 };
   let raf = 0;
+  let zoom = 1;
+  let zoomRaf = 0;
 
   /** Más arriba en la pantalla = más lejos = un poco más pequeño. */
   function scaleForY(y) {
@@ -16,7 +18,7 @@ export function createDepth({ avatar, tiltEl, glowEl, shadowEl, depthEl, reduced
   }
 
   function applyScale() {
-    const scale = reducedMotion ? 1 : scaleForY(avatar.position.y);
+    const scale = (reducedMotion ? 1 : scaleForY(avatar.position.y)) * zoom;
     avatar.setScale(scale);
     depthEl.style.transform = `scale(${scale})`;
     shadowEl.style.opacity = String(0.25 + 0.2 * scale);
@@ -51,7 +53,26 @@ export function createDepth({ avatar, tiltEl, glowEl, shadowEl, depthEl, reduced
     raf = settled ? 0 : requestAnimationFrame(tick);
   }
 
-  avatar.scaleForY = (y) => (reducedMotion ? 1 : scaleForY(y));
+  avatar.scaleForY = (y) => (reducedMotion ? 1 : scaleForY(y)) * zoom;
+
+  /** Agranda o achica al avatar con una transición suave (para el escenario del scroll). */
+  function setZoom(value, duration = 700) {
+    cancelAnimationFrame(zoomRaf);
+    const from = zoom;
+    const start = performance.now();
+    const time = reducedMotion ? 0 : duration;
+    return new Promise((resolve) => {
+      const step = (now) => {
+        const t = time ? Math.min(1, (now - start) / time) : 1;
+        const k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+        zoom = from + (value - from) * k;
+        applyScale();
+        if (t < 1) zoomRaf = requestAnimationFrame(step);
+        else resolve();
+      };
+      zoomRaf = requestAnimationFrame(step);
+    });
+  }
 
   const offMove = avatar.on((event) => {
     if (event.type === "move") applyScale();
@@ -65,8 +86,13 @@ export function createDepth({ avatar, tiltEl, glowEl, shadowEl, depthEl, reduced
 
   return {
     refresh: applyScale,
+    setZoom,
+    get zoom() {
+      return zoom;
+    },
     destroy() {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(zoomRaf);
       offMove();
       window.removeEventListener("pointermove", onPointerMove);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);

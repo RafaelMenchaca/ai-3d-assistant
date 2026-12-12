@@ -50,11 +50,23 @@ fetch(`${config.apiBase}/health`)
     status.classList.add("is-error");
   });
 
-// Asistente (Fase 1: solo el avatar)
+// Textos de la sección de scroll: cambian según el progreso del giro.
+const captions = [...document.querySelectorAll("[data-story-caption]")];
+const storyBar = document.querySelector("[data-story-bar]");
+function updateStory(progress) {
+  const index = Math.min(captions.length - 1, Math.floor(progress * captions.length));
+  captions.forEach((caption, i) => caption.classList.toggle("is-active", i === index));
+  storyBar.style.transform = `scaleX(${progress})`;
+}
+updateStory(0);
+
+// Asistente
 const debug = new URLSearchParams(location.search).has("debug");
 const assistant = createAssistant({
   container: document.querySelector("#assistant"),
   manifestUrl: "avatar/manifest.json",
   debug,
+  scrollSection: document.querySelector("#scroll-story"),
+  onScrollProgress: updateStory,
 });
 if (debug) window.assistant = assistant; // para probar desde la consola con ?debug
