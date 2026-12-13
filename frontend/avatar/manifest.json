@@ -1,0 +1,17 @@
+{
+  "basePath": "frames",
+  "format": "webp",
+  "frameSize": { "width": 768, "height": 1024 },
+  "fps": 24,
+  "handAnchor": { "animation": "point", "x": 700, "y": 420 },
+  "animations": {
+    "idle":  { "frames": 24, "mode": "loop", "fps": 12 },
+    "think": { "frames": 16, "mode": "loop", "fps": 12 },
+    "talk":  { "frames": 16, "mode": "loop", "fps": 16 },
+    "wave":  { "frames": 20, "mode": "once", "next": "idle" },
+    "point": { "frames": 16, "mode": "once", "hold": true },
+    "tap":   { "frames": 10, "mode": "once", "next": "idle", "contactFrame": 5 },
+    "happy": { "frames": 16, "mode": "once", "next": "idle" },
+    "turn":  { "frames": 60, "mode": "scrub" }
+  }
+}

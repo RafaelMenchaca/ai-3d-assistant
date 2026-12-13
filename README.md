@@ -1,1 +1,270 @@
 # AI 3D Assistant
+
+Una asistente de IA que vive en una página web. Es un personaje 2D estilo anime que **parece 3D**: está hecho con secuencias de imágenes dibujadas en `<canvas>`, se inclina con el mouse, gira con el scroll como en las páginas de producto de Apple y, si le pides "cambia el tema", camina hasta el botón, lo señala, lo toca y el botón se activa de verdad.
+
+- 💬 Conversa con IA (OpenAI por defecto, cambiable).
+- 🗯️ Responde en globos de cómic/manga, o 🔊 en voz alta con lip-sync y subtítulos.
+- 🎤 Puedes hablarle por micrófono.
+- 👆 Toca botones, señala cosas y te lleva a secciones de la página.
+- 🔁 Reutilizable: una sola llamada a `createAssistant()` y atributos `data-ai-*` en tu HTML.
+
+Proyecto personal de portafolio. Especificación completa por fases en [docs/SPEC.md](docs/SPEC.md).
+
+---
+
+## Índice
+
+1. [Instalar y correr en local](#1-instalar-y-correr-en-local)
+2. [Configurar `backend/.env`](#2-configurar-backendenv)
+3. [Usar la página demo](#3-usar-la-página-demo)
+4. [Cambiar la personalidad](#4-cambiar-la-personalidad)
+5. [Poner tu propio personaje (frames reales)](#5-poner-tu-propio-personaje-frames-reales)
+6. [Usarla en otro proyecto](#6-usarla-en-otro-proyecto)
+7. [Cambiar de proveedor de IA](#7-cambiar-de-proveedor-de-ia)
+8. [Estructura del proyecto](#8-estructura-del-proyecto)
+9. [Problemas comunes](#9-problemas-comunes)
+
+---
+
+## 1. Instalar y correr en local
+
+Requisitos: **Node.js 20 o superior** (`node -v`) y Git. Funciona en Windows, macOS y Linux.
+
+```bash
+git clone https://github.com/RafaelMenchaca/ai-3d-assistant.git
+cd ai-3d-assistant
+npm install                                  # instala backend y frontend (npm workspaces)
+cp backend/.env.example backend/.env         # Git Bash, macOS o Linux
+# copy backend\.env.example backend\.env     # PowerShell o cmd
+npm run dev                                  # backend :3000 y frontend :5173
+```
+
+Abre **http://localhost:5173**. En la cabecera debe decir "API: conectada".
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Arranca backend y frontend juntos (Ctrl+C detiene los dos). |
+| `npm run dev:backend` | Solo la API en http://localhost:3000. |
+| `npm run dev:frontend` | Solo los archivos estáticos en http://localhost:5173. |
+| `npm run check-frames` | Revisa las imágenes del avatar contra el manifest. |
+
+El frontend también se puede servir con **Live Server** de VS Code: cualquier `localhost` está permitido en CORS.
+
+## 2. Configurar `backend/.env`
+
+La clave de IA vive **solo** en `backend/.env`; nunca llega al navegador y ese archivo no se sube a git.
+
+| Variable | Para qué | Por defecto |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Tu clave de OpenAI. | (vacía) |
+| `AI_PROVIDER` | `openai` para la IA real; `mock` para respuestas de prueba sin clave ni costo. | `openai` |
+| `CHAT_MODEL` | Modelo de chat (Responses API, con function calling). | `gpt-6-luna` |
+| `CHAT_REASONING` | `none` (más rápido), `low`, `medium`. | `none` |
+| `CHAT_MAX_TOKENS` | Tope de tokens por respuesta. | `300` |
+| `TTS_MODEL` | Voz. `none` = usar siempre la voz gratis del navegador. | `gpt-4o-mini-tts` |
+| `TTS_VOICE` | Voz de OpenAI: `marin`, `cedar`, `coral`, `nova`, `shimmer`… | `marin` |
+| `TTS_INSTRUCTIONS` | Estilo de la voz (opcional). | voz alegre de anime |
+| `STT_MODEL` | Micrófono (voz a texto). | `gpt-transcribe` |
+| `RATE_LIMIT_PER_MINUTE` | Mensajes por minuto por IP. | `20` |
+| `PORT` | Puerto del backend. | `3000` |
+| `CORS_ORIGINS` | Dominios extra permitidos (para cuando se despliegue). | (vacía) |
+
+**Después de editar `.env`, reinicia `npm run dev`**: el modo `--watch` recarga el código, no el `.env`.
+
+> ⚠️ OpenAI apaga `gpt-4o-mini-tts` el **6 de enero de 2027**. Cuando pase, la asistente usa sola la voz del navegador; para recuperar la voz de OpenAI habrá que migrar `speak()` a la Realtime API (ver [sección 7](#7-cambiar-de-proveedor-de-ia)).
+
+## 3. Usar la página demo
+
+- **Chat:** escribe abajo. La asistente piensa (nube con puntitos), responde en un globo con efecto máquina de escribir y vuelve a reposo. Las sorpresas salen en globo de grito.
+- **Voz:** el botón 🔇/🔊 activa la voz (apagada por defecto, se recuerda). Con voz: habla, mueve la boca según el volumen y muestra subtítulos. Si la voz de OpenAI falla, usa la del navegador; si tampoco hay, vuelve a los globos.
+- **Micrófono:** click en 🎤 para hablar, otro click para enviar.
+- **Acciones:** "cambia el tema", "muestra la sorpresa", "abre contacto", "señala el botón de sorpresa", "llévame a proyectos". Si pides algo que no existe, te lo dice sin hacer nada.
+- **Giro 360°:** baja hasta la sección 360°; la asistente va al escenario, crece y gira con el scroll.
+- **Depuración:** http://localhost:5173/?debug muestra un panel para reproducir cada animación, girarla, moverla o hacer que toque cualquier punto. En la consola queda `assistant` (`assistant.say("Hola", { emotion: "happy" })`).
+
+## 4. Cambiar la personalidad
+
+Edita **`backend/src/persona.js`**: nombre (`Aiko`), tono, idioma y largo de las respuestas. Mantén las respuestas cortas (2 o 3 frases) porque salen en globos. Reinicia el backend si no se recarga solo.
+
+Emociones que la IA puede devolver: `neutral`, `happy` (celebra al terminar), `thinking`, `surprised` (globo de grito).
+
+## 5. Poner tu propio personaje (frames reales)
+
+Mientras no haya imágenes, la página dibuja un personaje placeholder. Para usar el tuyo:
+
+1. Copia los frames en `frontend/avatar/frames/<animación>/<animación>_<NNNN>.webp`, numerados desde `0001`:
+
+   ```
+   frontend/avatar/frames/
+     idle/idle_0001.webp … idle_0024.webp     respira, parpadea (loop)
+     think/think_0001.webp … _0016            mano en la barbilla (loop)
+     talk/talk_0001.webp … _0016              habla (loop)
+     wave/wave_0001.webp … _0020              saludo (una vez)
+     point/point_0001.webp … _0016            señala a la derecha; el último frame se mantiene
+     tap/tap_0001.webp … _0010                toca con el dedo (una vez)
+     happy/happy_0001.webp … _0016            celebra (una vez)
+     turn/turn_0001.webp … _0060              giro de 360° (con el scroll)
+   ```
+
+2. Todas de **768 x 1024 px**, fondo transparente, personaje con los pies centrados abajo y en el mismo punto en todas.
+3. Ajusta **`frontend/avatar/manifest.json`** si hace falta:
+   - `"frames"`: cuántas imágenes tiene cada animación.
+   - `"format"`: `"webp"` o `"png"`.
+   - `"fps"`: velocidad (global o por animación).
+   - `"handAnchor"`: posición en píxeles de la punta del dedo en el **último frame de `point`**. Es lo que hace que el dedo caiga justo sobre el botón.
+   - `"contactFrame"` en `tap`: frame (desde 0) en el que el dedo toca y se hace el click real.
+4. Corre `npm run check-frames`: te dice qué falta, qué sobra o qué tiene otro tamaño.
+
+Puedes agregar una animación a la vez; las demás siguen con placeholder. Para señalar a la izquierda no hace falta arte extra: el canvas se voltea.
+
+## 6. Usarla en otro proyecto
+
+Copia estas carpetas a tu proyecto:
+
+| Copia | Qué es |
+| --- | --- |
+| `frontend/js/assistant/` | El código de la asistente (módulos ES, sin build). |
+| `frontend/css/assistant.css` | Sus estilos (todo con prefijo `aia-`). |
+| `frontend/avatar/` | `manifest.json` y tus frames. |
+| `backend/` | La API (proxy hacia la IA). Corre con `npm install` y `npm run dev` dentro de esa carpeta. |
+
+En tu HTML:
+
+```html
+<link rel="stylesheet" href="css/assistant.css" />
+
+<!-- Marca lo que la asistente puede tocar -->
+<button data-ai-id="contact" data-ai-label="Botón de contacto">Contacto</button>
+<section id="projects" data-ai-id="projects" data-ai-label="Sección de proyectos">…</section>
+
+<div id="assistant"></div>
+
+<script type="module">
+  import { createAssistant } from "./js/assistant/index.js";
+
+  const assistant = createAssistant({
+    container: document.querySelector("#assistant"),
+    manifestUrl: "avatar/manifest.json",
+    apiBase: "http://localhost:3000/api",
+  });
+</script>
+```
+
+Hay un ejemplo completo y mínimo en [frontend/examples/minimal.html](frontend/examples/minimal.html) (con `npm run dev`: http://localhost:5173/examples/minimal.html).
+
+### Opciones de `createAssistant`
+
+| Opción | Tipo | Por defecto | Para qué |
+| --- | --- | --- | --- |
+| `container` | elemento | **obligatoria** | Dónde se monta el avatar. |
+| `manifestUrl` | string | `"avatar/manifest.json"` | Manifest de los frames. |
+| `apiBase` | string | `"/api"` | URL de la API. |
+| `height` | número | 40% del alto, máx. 340 | Alto del avatar en px. |
+| `chat` | boolean | `true` | Muestra la barra de chat. |
+| `audioDefault` | boolean | `false` | Voz encendida la primera vez. |
+| `greet` / `greeting` | boolean / string | `true` / "¡Hola! …" | Saludo al cargar. |
+| `scrollSection` | elemento | — | Sección alta donde gira con el scroll (necesita un hijo `[data-aia-stage]` dentro de un contenedor `position: sticky`). |
+| `onScrollProgress` | función | — | Recibe el progreso 0..1 del giro. |
+| `debug` | boolean | `false` | Panel de depuración. |
+
+### Métodos
+
+```js
+await assistant.ready;                              // avatar cargado
+assistant.say("Hola", { emotion: "happy" });        // decir algo (globo o voz)
+await assistant.ask("¿qué puedes hacer?");          // preguntar a la IA
+assistant.runActions([{ name: "click_element", args: { id: "contact" } }]);
+assistant.play("wave");                             // reproducir una animación
+assistant.voice.setEnabled(true);                   // activar la voz
+assistant.destroy();                                // quitar todo de la página
+```
+
+Para la sección de giro con scroll:
+
+```html
+<section id="scroll-story" style="height: 300vh">
+  <div style="position: sticky; top: 0; height: 100vh">
+    <div data-aia-stage style="height: 75vh"></div>
+  </div>
+</section>
+```
+
+## 7. Cambiar de proveedor de IA
+
+El frontend no sabe qué IA se usa: solo habla con `/api/chat`, `/api/tts` y `/api/stt`, y la respuesta siempre es `{ text, emotion, actions }`.
+
+Para agregar otro proveedor (Anthropic, Gemini, un modelo local…):
+
+1. Crea `backend/src/providers/<nombre>.js` con tres funciones:
+
+   ```js
+   // Devuelve { text, emotion, calls: [{ name, args }] }
+   export async function chat({ system, messages, tools, elements }) { … }
+   // Devuelve { audio: Buffer, contentType }
+   export async function speak({ text }) { … }
+   // Devuelve { text }
+   export async function transcribe({ audio, contentType }) { … }
+   ```
+
+   Si tu proveedor no tiene voz o micrófono, lanza un error con `code: "not_implemented"`: el navegador usa su propia voz o te lo explica en un globo.
+2. Regístralo en `backend/src/providers/index.js`.
+3. Pon `AI_PROVIDER=<nombre>` en `backend/.env`.
+
+`backend/src/providers/mock.js` es un ejemplo sencillo de proveedor (respuestas fijas y acciones por palabras clave). Las herramientas que la IA puede pedir están en `backend/src/tools.js`.
+
+## 8. Estructura del proyecto
+
+```
+ai-3d-assistant/
+  package.json               workspaces y scripts (npm run dev, check-frames)
+  scripts/dev.js             arranca backend y frontend; avisa si faltan dependencias
+  scripts/check-frames.js    revisa los frames del avatar
+  docs/SPEC.md               especificación por fases
+  backend/                   API en Node.js + Express
+    src/index.js             CORS, rutas /api, rate limit y errores amables
+    src/routes/chat.js       POST /api/chat
+    src/routes/voice.js      POST /api/tts y POST /api/stt
+    src/persona.js           personalidad (system prompt)
+    src/tools.js             acciones para function calling
+    src/providers/           openai.js, mock.js, index.js
+    .env.example
+  frontend/                  HTML + CSS + JS puro, sin build
+    index.html               página demo
+    examples/minimal.html    ejemplo mínimo para otro proyecto
+    css/demo.css             estilos de la demo
+    css/assistant.css        estilos de la asistente (prefijo aia-)
+    js/main.js               arranca la asistente en la demo
+    js/config.js             URL de la API
+    js/assistant/
+      index.js               createAssistant (API pública)
+      avatar.js              reproductor de frames y máquina de estados
+      frames.js              carga del manifest y de los frames
+      placeholder.js         personaje dibujado mientras no hay frames
+      depth.js               inclinación, sombra, escala y parallax
+      scroll.js              giro ligado al scroll
+      chat.js                cliente de /api/chat e historial
+      bubbles.js             globos de cómic
+      ui.js                  barra de chat, voz y micrófono
+      actions.js             elementos data-ai-* y cola de acciones
+      pointer.js             ir, señalar y tocar elementos
+      voice.js               voz, lip-sync y micrófono
+      debug.js               panel ?debug
+    avatar/manifest.json
+    avatar/frames/
+    dev-server.js            servidor estático local sin dependencias
+```
+
+Rendimiento: el canvas solo se redibuja cuando cambia el frame; los frames reales se decodifican al tamaño de pantalla (no a 768 x 1024) y se cargan primero `idle` y `wave`, el resto cuando el navegador está libre (`turn` solo si hay sección de scroll). Con `prefers-reduced-motion` se desactivan la inclinación, el parallax, los desplazamientos animados y la máquina de escribir.
+
+## 9. Problemas comunes
+
+| Síntoma | Solución |
+| --- | --- |
+| "API: sin conexión" o `ERR_CONNECTION_REFUSED` | El backend no está corriendo. Revisa la terminal de `npm run dev`. |
+| `Cannot find package 'openai'` o "Faltan dependencias" | Corre `npm install` en la raíz (después de cada `git pull` que agregue paquetes). |
+| `EADDRINUSE` en 3000 o 5173 | Ya tienes otro `npm run dev` abierto. Ciérralo o usa esa ventana. |
+| "Todavía no tengo mi clave de IA" | Pon `OPENAI_API_KEY` en `backend/.env` y reinicia. |
+| "Mi clave de IA no funciona" | La clave es inválida o fue revocada. |
+| La voz suena robótica | Estás usando la voz del navegador: revisa `TTS_MODEL` y tu clave. |
+| El micrófono no funciona | Da permiso en el candado de la barra de direcciones. Funciona en `localhost` o HTTPS. |
+| 404 de frames en la consola | Normal mientras no haya frames reales: se usa el placeholder. |

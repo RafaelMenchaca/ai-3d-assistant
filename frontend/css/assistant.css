@@ -1,0 +1,313 @@
+/* Estilos de la asistente. Todo con prefijo aia- para no chocar con la página. */
+
+.aia-root {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  width: var(--aia-width, 255px);
+  height: var(--aia-height, 340px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.aia-depth {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  perspective: 900px;
+  transition: transform 0.2s ease-out;
+}
+
+.aia-tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% 80%;
+}
+
+.aia-canvas {
+  display: block;
+  filter: drop-shadow(0 6px 10px rgb(40 20 90 / 0.18));
+}
+
+.aia-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 58%;
+  height: 26px;
+  margin-left: -29%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(30 15 70 / 0.55), transparent);
+  opacity: 0.4;
+}
+
+.aia-glow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 14%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(164 139 255 / 0.35), transparent 70%);
+  filter: blur(6px);
+}
+
+.aia-loading {
+  position: absolute;
+  right: 12px;
+  bottom: 24px;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font: 600 0.8rem system-ui, sans-serif;
+  color: #fff;
+  background: rgb(30 20 60 / 0.7);
+}
+
+/* Panel de depuración */
+.aia-debug {
+  position: fixed;
+  left: 12px;
+  top: 76px;
+  z-index: 1001;
+  width: min(420px, calc(100vw - 24px));
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  border-radius: 12px;
+  font: 0.8rem/1.4 ui-monospace, Consolas, monospace;
+  color: #f1eeff;
+  background: rgb(20 16 40 / 0.88);
+  backdrop-filter: blur(6px);
+}
+.aia-debug-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.aia-debug button {
+  font: inherit;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #5b4b9a;
+  border-radius: 6px;
+  background: #2c2450;
+  color: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  transform: none;
+}
+.aia-debug button:hover { background: #3e3370; }
+.aia-debug input[type="range"] { flex: 1; }
+.aia-debug-status, .aia-debug-frames { color: #b9b2dd; }
+.aia-debug-picking, .aia-debug-picking * { cursor: crosshair !important; }
+.aia-debug-marker {
+  position: fixed;
+  z-index: 999;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 3px solid #ff6fa8;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Globos de diálogo estilo cómic */
+.aia-bubbles {
+  position: fixed;
+  inset: 0;
+  z-index: 1002;
+  pointer-events: none;
+}
+.aia-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: min(300px, calc(100vw - 16px));
+  pointer-events: auto;
+  cursor: pointer;
+  /* Contorno negro grueso que abraza cuerpo y cola juntos */
+  filter: drop-shadow(3px 0 0 #111) drop-shadow(-3px 0 0 #111) drop-shadow(0 3px 0 #111)
+    drop-shadow(0 -3px 0 #111) drop-shadow(4px 5px 0 rgb(0 0 0 / 0.18));
+  animation: aia-bubble-in 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+  will-change: transform;
+}
+.aia-bubble.is-leaving { animation: aia-bubble-out 0.25s ease-in forwards; }
+.aia-bubble-body {
+  position: relative;
+  background: #fff;
+  color: #141414;
+  border-radius: 26px;
+  padding: 0.8rem 1.1rem;
+  font: 700 1.05rem/1.35 "Comic Neue", "Comic Sans MS", system-ui, sans-serif;
+  box-sizing: border-box;
+}
+.aia-bubble-tail {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  fill: #fff;
+}
+.aia-bubble--thought .aia-bubble-body {
+  border-radius: 50% / 46%;
+  padding: 1.1rem 1.7rem;
+  min-width: 96px;
+  text-align: center;
+}
+.aia-bubble--shout .aia-bubble-body {
+  padding: 2.4rem 2.6rem;
+  font: 400 1.35rem/1.15 "Bangers", "Impact", system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-align: center;
+  background: #fff6a8;
+}
+.aia-bubble--shout .aia-bubble-tail { fill: #fff6a8; }
+
+.aia-dots { display: inline-flex; gap: 6px; padding: 4px 0; }
+.aia-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #141414;
+  animation: aia-dot 1s infinite ease-in-out;
+}
+.aia-dots i:nth-child(2) { animation-delay: 0.15s; }
+.aia-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes aia-bubble-in { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
+@keyframes aia-bubble-out { to { opacity: 0; scale: 0.85; } }
+@keyframes aia-dot { 0%, 80%, 100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-6px); opacity: 1; } }
+
+.aia-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Barra de chat */
+.aia-chatbar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 1003;
+  display: flex;
+  gap: 0.4rem;
+  width: min(560px, calc(100vw - 24px));
+  padding: 0.4rem;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  border: 1px solid rgb(124 92 255 / 0.3);
+  box-shadow: 0 10px 30px rgb(40 20 90 / 0.18);
+  backdrop-filter: blur(10px);
+}
+.aia-chatbar-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0.55rem 0.9rem;
+  font: 1rem system-ui, sans-serif;
+  color: #1d1b2e;
+  outline: none;
+}
+.aia-chatbar-send {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #7c5cff;
+  color: #fff;
+  cursor: pointer;
+}
+.aia-chatbar-send:disabled { opacity: 0.5; cursor: progress; }
+.aia-chatbar:focus-within { border-color: #7c5cff; }
+[data-theme="dark"] .aia-chatbar { background: rgb(30 27 46 / 0.92); }
+[data-theme="dark"] .aia-chatbar-input { color: #f1eeff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aia-depth { transition: none; }
+  .aia-bubble, .aia-bubble.is-leaving, .aia-dots i { animation: none; }
+}
+
+.aia-bubble-pending { visibility: hidden; }
+
+/* Interacción con la página */
+.aia-highlight {
+  outline: 3px solid #ffd84d !important;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 8px rgb(255 216 77 / 0.35), 0 0 24px rgb(255 216 77 / 0.6) !important;
+  transition: outline-color 0.2s, box-shadow 0.2s;
+}
+.aia-pressed { transform: scale(0.93) !important; transition: transform 0.08s !important; }
+.aia-highlight-section { animation: aia-section-flash 1.2s ease-out; }
+.aia-ripple {
+  position: fixed;
+  z-index: 1004;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 3px solid #ffd84d;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: aia-ripple 0.6s ease-out forwards;
+}
+@keyframes aia-ripple { to { transform: scale(6); opacity: 0; } }
+@keyframes aia-section-flash {
+  0% { box-shadow: inset 0 0 0 4px rgb(255 216 77 / 0.9); }
+  100% { box-shadow: inset 0 0 0 4px rgb(255 216 77 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aia-ripple, .aia-highlight-section { animation: none; }
+}
+
+/* Botones de voz y micrófono */
+.aia-chatbar-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(124 92 255 / 0.12);
+  color: #7c5cff;
+  font-size: 1.1rem;
+  cursor: pointer;
+  flex: none;
+}
+.aia-chatbar-icon:hover { background: rgb(124 92 255 / 0.22); }
+.aia-chatbar-icon[aria-pressed="true"] { background: #7c5cff; color: #fff; }
+.aia-chatbar-icon:disabled { opacity: 0.5; cursor: progress; }
+.aia-chatbar.is-recording [data-mic] {
+  background: #ff4f7b;
+  color: #fff;
+  animation: aia-rec 1s infinite;
+}
+@keyframes aia-rec { 50% { box-shadow: 0 0 0 8px rgb(255 79 123 / 0.25); } }
+
+/* Subtítulos cuando habla con voz */
+.aia-subtitle {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  z-index: 1003;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 0.45rem 0.9rem;
+  translate: -50% 0;
+  border-radius: 10px;
+  background: rgb(20 16 40 / 0.82);
+  color: #fff;
+  font: 600 0.95rem/1.4 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.aia-subtitle.is-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .aia-chatbar.is-recording [data-mic] { animation: none; }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asistente · ejemplo mínimo</title>
+    <!-- 1. Estilos de la asistente -->
+    <link rel="stylesheet" href="../css/assistant.css" />
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; padding: 3rem; background: #fafafa; }
+      button { font: inherit; padding: 0.6rem 1rem; border-radius: 8px; border: 1px solid #ccc; cursor: pointer; }
+      #out { margin-top: 1rem; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1>Ejemplo mínimo</h1>
+    <p>Página sin nada de la demo: solo la asistente y dos botones marcados con <code>data-ai-id</code>.</p>
+
+    <!-- 2. Marca lo que la asistente puede tocar -->
+    <button data-ai-id="greet" data-ai-label="Botón Saludar">Saludar</button>
+    <button data-ai-id="color" data-ai-label="Botón Cambiar color de fondo">Cambiar color</button>
+    <button id="remove">Quitar asistente</button>
+    <p id="out"></p>
+
+    <!-- 3. Contenedor -->
+    <div id="assistant"></div>
+
+    <script type="module">
+      // 4. Crear la asistente
+      import { createAssistant } from "../js/assistant/index.js";
+
+      const assistant = createAssistant({
+        container: document.querySelector("#assistant"),
+        manifestUrl: "../avatar/manifest.json",
+        apiBase: "http://localhost:3000/api",
+        greeting: "¡Hola! Pídeme que salude o que cambie el color.",
+      });
+
+      document.querySelector("[data-ai-id=greet]").onclick = () =>
+        (document.querySelector("#out").textContent = "👋 ¡Hola desde la página!");
+      document.querySelector("[data-ai-id=color]").onclick = () =>
+        (document.body.style.background = `hsl(${Math.random() * 360} 80% 92%)`);
+      document.querySelector("#remove").onclick = () => assistant.destroy();
+    </script>
+  </body>
+</html>
