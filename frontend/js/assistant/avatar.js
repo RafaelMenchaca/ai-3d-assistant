@@ -43,6 +43,7 @@ export class Avatar {
     this.needsRender = true;
     this.rafId = 0;
     this.moveRaf = 0;
+    this.moveResolve = null; // resolve de la promesa de moveTo en curso
     this.stateName = "idle";
     this.rate = 1; // velocidad de reproducción (la voz la usa para el lip-sync)
     this.lastTick = performance.now();
@@ -153,7 +154,8 @@ export class Avatar {
    * Con `follow` el destino se recalcula en cada frame (por ejemplo, si la página hace scroll).
    */
   moveTo(x, y, { duration = 900, follow } = {}) {
-    cancelAnimationFrame(this.moveRaf);
+    // Un movimiento nuevo reemplaza al anterior; su promesa se resuelve para no dejarla colgada.
+    this.stopMove();
     const from = { ...this.position };
     const target = follow || (() => ({ x, y }));
     const time = this.reducedMotion ? 0 : duration;
@@ -164,16 +166,31 @@ export class Avatar {
     }
     const start = performance.now();
     return new Promise((resolve) => {
+      this.moveResolve = resolve;
       const step = (now) => {
         const t = Math.min(1, (now - start) / time);
         const k = easeInOutCubic(t);
         const to = target();
         this.setPosition(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k);
-        if (t < 1) this.moveRaf = requestAnimationFrame(step);
-        else resolve();
+        if (t < 1) {
+          this.moveRaf = requestAnimationFrame(step);
+        } else {
+          this.moveRaf = 0;
+          this.moveResolve = null;
+          resolve();
+        }
       };
       this.moveRaf = requestAnimationFrame(step);
     });
+  }
+
+  /** Detiene el movimiento en curso donde esté y resuelve su promesa ("stopped"). */
+  stopMove() {
+    cancelAnimationFrame(this.moveRaf);
+    this.moveRaf = 0;
+    const resolve = this.moveResolve;
+    this.moveResolve = null;
+    resolve?.("stopped");
   }
 
   /** Escala de profundidad (la aplica depth.js en CSS; aquí solo se guarda para los cálculos). */
@@ -308,7 +325,7 @@ export class Avatar {
 
   destroy() {
     cancelAnimationFrame(this.rafId);
-    cancelAnimationFrame(this.moveRaf);
+    this.stopMove();
     this.listeners.clear();
   }
 }

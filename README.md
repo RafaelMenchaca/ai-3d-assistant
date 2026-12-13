@@ -165,7 +165,17 @@ Hay un ejemplo completo y mínimo en [frontend/examples/minimal.html](frontend/e
 | `greet` / `greeting` | boolean / string | `true` / "¡Hola! …" | Saludo al cargar. |
 | `scrollSection` | elemento | — | Sección alta donde gira con el scroll (necesita un hijo `[data-aia-stage]` dentro de un contenedor `position: sticky`). |
 | `onScrollProgress` | función | — | Recibe el progreso 0..1 del giro. |
+| `draggable` | boolean | `true` | Se puede arrastrar (ver abajo). |
 | `debug` | boolean | `false` | Panel de depuración. |
+
+### Mover a la asistente
+
+- **Arrastrar:** agárrala del cuerpo con el mouse o el dedo y suéltala donde quieras. Ese lugar pasa a ser su "casa": después de ir a tocar un botón regresa ahí, y se recuerda al recargar (`localStorage` `"aia-home"`).
+- **Volver a la esquina:** doble click (o doble tap) sobre ella.
+- **Teclado:** con Tab llegas a ella; las flechas la mueven 24 px (con Shift, 72 px) y la tecla Inicio la regresa a la esquina. Escape cancela un arrastre.
+- No se puede agarrar mientras hace acciones en la página ni durante la sección de scroll.
+- Siempre queda completa en pantalla y encima de la barra de chat.
+- Para desactivarlo: `createAssistant({ ..., draggable: false })`.
 
 ### Métodos
 
@@ -176,6 +186,8 @@ await assistant.ask("¿qué puedes hacer?");          // preguntar a la IA
 assistant.runActions([{ name: "click_element", args: { id: "contact" } }]);
 assistant.play("wave");                             // reproducir una animación
 assistant.voice.setEnabled(true);                   // activar la voz
+assistant.setHome(200, 500);                        // nueva "casa" (pies en x, y de la ventana)
+assistant.resetHome();                              // olvidar la casa y volver a la esquina
 assistant.destroy();                                // quitar todo de la página
 ```
 

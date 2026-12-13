@@ -54,6 +54,35 @@
   filter: blur(6px);
 }
 
+/* Zona de agarre invisible sobre el cuerpo (el resto de .aia-root no bloquea clicks) */
+.aia-grab {
+  position: absolute;
+  left: 22.5%;
+  bottom: 0;
+  width: 55%;
+  height: 85%;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: 40% 40% 12% 12%;
+}
+.aia-root.is-dragging .aia-grab { cursor: grabbing; }
+.aia-root.is-locked .aia-grab { cursor: default; }
+.aia-grab:focus { outline: none; }
+.aia-grab:focus-visible { outline: 2px dashed rgb(124 92 255 / 0.7); outline-offset: 4px; }
+
+/* "Levantarla" al arrastrar: propiedades individuales, porque depth.js escribe transform en línea */
+@media (prefers-reduced-motion: no-preference) {
+  .aia-canvas { transition: translate 0.15s ease-out, rotate 0.15s ease-out; }
+  .aia-shadow { transition: scale 0.15s ease-out, opacity 0.15s ease-out; }
+  .aia-root.is-dragging .aia-canvas { translate: 0 -10px; rotate: 3.5deg; }
+  /* !important porque depth.js escribe la opacidad de la sombra en línea */
+  .aia-root.is-dragging .aia-shadow { scale: 0.7; opacity: 0.2 !important; }
+}
+
 .aia-loading {
   position: absolute;
   right: 12px;
