@@ -170,8 +170,13 @@ export function createAssistant(options = {}) {
       cleanups.push(() => story.destroy());
     }
 
-    const others = Object.keys(manifest.animations).filter((n) => !FIRST_ANIMATIONS.includes(n));
-    Promise.all(others.map((name) => frames.ensure(name)));
+    // El resto de animaciones se carga cuando el navegador está libre.
+    // "turn" (60 frames) solo hace falta si hay sección de scroll o panel de depuración.
+    const others = Object.keys(manifest.animations).filter(
+      (n) => !FIRST_ANIMATIONS.includes(n) && (n !== "turn" || scrollSection || debug)
+    );
+    const whenIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+    whenIdle(() => others.forEach((name) => !destroyed && frames.ensure(name)));
 
     if (debug) {
       const { createDebugPanel } = await import("./debug.js");
