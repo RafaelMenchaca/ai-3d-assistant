@@ -9,6 +9,7 @@ import { createChatBar } from "./ui.js";
 import { scanElements, createActionQueue } from "./actions.js";
 import { createPointer } from "./pointer.js";
 import { createVoice } from "./voice.js";
+import { createDrag } from "./drag.js";
 
 const FIRST_ANIMATIONS = ["idle", "wave"];
 
@@ -22,6 +23,8 @@ const FIRST_ANIMATIONS = ["idle", "wave"];
  * @param {number} [options.height]       alto del avatar en px (CSS)
  * @param {boolean} [options.debug]       muestra el panel de depuración
  * @param {boolean} [options.greet]       saluda al cargar
+ * @param {boolean} [options.draggable]   se puede arrastrar con mouse, dedo o flechas (por defecto true).
+ *   Donde se suelta pasa a ser su "casa" (se guarda en localStorage "aia-home"); doble click la regresa a la esquina.
  * @param {HTMLElement} [options.scrollSection]  sección alta donde el avatar gira con el scroll
  * @param {(progress: number) => void} [options.onScrollProgress]
  * @param {(active: boolean) => void} [options.onScrollActive]
@@ -36,6 +39,7 @@ export function createAssistant(options = {}) {
     height = Math.min(340, Math.round(window.innerHeight * 0.4)),
     debug = false,
     greet = true,
+    draggable = true,
     greeting = "¡Hola! Escríbeme abajo y platicamos.",
     scrollSection = null,
     onScrollProgress,
@@ -51,6 +55,7 @@ export function createAssistant(options = {}) {
   let bubbles = null;
   let story = null;
   let busy = false;
+  let runningActions = false; // mientras camina a botones, pointer.js controla su posición
   let queue = null;
   const chat = createChat({ apiBase });
   const voice = createVoice({ apiBase, avatar: { setRate: (rate) => avatar?.setRate(rate) } });
@@ -83,6 +88,7 @@ export function createAssistant(options = {}) {
       <div class="aia-glow"></div>
       <div class="aia-shadow"></div>
       <div class="aia-tilt"><canvas class="aia-canvas" aria-hidden="true"></canvas></div>
+      ${draggable ? '<div class="aia-grab"></div>' : ""}
     </div>
     <div class="aia-loading" role="status">Cargando avatar…</div>
   `;
@@ -90,7 +96,7 @@ export function createAssistant(options = {}) {
   const el = (selector) => root.querySelector(selector);
 
   // Esquina inferior derecha; si la barra de chat quedaría debajo del avatar, se sube un poco.
-  const homePosition = (size) => {
+  const cornerPosition = (size) => {
     let y = window.innerHeight - 12;
     if (chatBar) {
       const bar = chatBar.element.getBoundingClientRect();
@@ -98,6 +104,53 @@ export function createAssistant(options = {}) {
     }
     return { x: window.innerWidth - size.width / 2 - 16, y };
   };
+
+  /** Limita los pies a la ventana (con el avatar completo visible) y por encima de la barra de chat. */
+  function clampPosition(x, y, size = avatar?.size) {
+    if (!size) return { x, y };
+    const scaleAt = (feetY) => avatar?.scaleForY?.(feetY) ?? avatar?.scale ?? 1;
+    const halfW = (size.width * scaleAt(y)) / 2;
+    x = Math.min(window.innerWidth - halfW, Math.max(halfW, x));
+    y = Math.min(window.innerHeight, y);
+    if (chatBar) {
+      const bar = chatBar.element.getBoundingClientRect();
+      // Los pies (no todo el ancho del canvas, que es casi transparente) sobre la barra: se sube.
+      const feetHalf = halfW * 0.35;
+      if (bar.width && x + feetHalf > bar.left && x - feetHalf < bar.right && y > bar.top - 4) y = bar.top - 4;
+    }
+    // La escala depende de y, así que el alto se calcula con la y ya ajustada.
+    y = Math.max(size.height * scaleAt(y), y);
+    return { x, y };
+  }
+
+  /** Casa guardada al soltarla ({ fx, fy } como fracción de la ventana) o null. */
+  function savedHome() {
+    try {
+      const data = JSON.parse(localStorage.getItem("aia-home"));
+      if (Number.isFinite(data?.fx) && Number.isFinite(data?.fy)) return data;
+    } catch {
+      /* dato corrupto: se ignora */
+    }
+    return null;
+  }
+
+  function saveHome(x, y) {
+    try {
+      localStorage.setItem("aia-home", JSON.stringify({ fx: x / window.innerWidth, fy: y / window.innerHeight }));
+    } catch {
+      /* sin localStorage (modo privado): la casa dura solo esta sesión de la página */
+    }
+  }
+
+  const homePosition = (size) => {
+    const home = draggable && savedHome();
+    if (!home) return cornerPosition(size);
+    return clampPosition(home.fx * window.innerWidth, home.fy * window.innerHeight, size);
+  };
+
+  function updateLock() {
+    root.classList.toggle("is-locked", runningActions || Boolean(story?.active));
+  }
 
   const ready = (async () => {
     const manifest = await loadManifest(manifestUrl);
@@ -130,6 +183,36 @@ export function createAssistant(options = {}) {
       reducedMotion,
     });
     cleanups.push(() => depth.destroy());
+
+    if (draggable) {
+      const drag = createDrag({
+        avatar,
+        grabEl: el(".aia-grab"),
+        canDrag: () => !runningActions && !story?.active,
+        clamp: (x, y) => clampPosition(x, y),
+        onDragStateChange: (dragging) => root.classList.toggle("is-dragging", dragging),
+        onGrab: () => {
+          if (!busy) act("think"); // "¡eh!": parece sorprendida
+        },
+        onDrop: (pos, { source }) => {
+          if (source !== "cancel") saveHome(pos.x, pos.y);
+          avatar.isHome = true;
+          if (busy || source === "keyboard") return;
+          if (reducedMotion) {
+            act("idle");
+            return;
+          }
+          act("happy").then(() => {
+            if (!busy && avatar.current?.name === "happy") act("idle");
+          });
+        },
+        onClick: () => {
+          if (!busy) act("wave");
+        },
+        onReset: () => resetHome(),
+      });
+      cleanups.push(() => drag.destroy());
+    }
 
     const onResize = () => {
       if (avatar.isHome) {
@@ -165,7 +248,10 @@ export function createAssistant(options = {}) {
         depth,
         goHome: () => goHome(),
         onProgress: onScrollProgress,
-        onActiveChange: onScrollActive,
+        onActiveChange: (active) => {
+          updateLock();
+          onScrollActive?.(active);
+        },
       });
       cleanups.push(() => story.destroy());
     }
@@ -308,8 +394,10 @@ export function createAssistant(options = {}) {
   /** Ejecuta acciones [{ name, args: { id } }] en cola y luego regresa a su lugar. */
   async function runActions(actions) {
     await ready;
-    await story?.pause();
+    runningActions = true;
+    updateLock();
     try {
+      await story?.pause();
       await queue.run(actions);
     } finally {
       story?.resume();
@@ -317,6 +405,8 @@ export function createAssistant(options = {}) {
         await goHome();
         act("idle");
       }
+      runningActions = false;
+      updateLock();
     }
   }
 
@@ -326,6 +416,24 @@ export function createAssistant(options = {}) {
     avatar.face("right");
     await avatar.moveTo(home.x, home.y);
     avatar.isHome = true;
+  }
+
+  /** Olvida la casa personalizada y regresa a la esquina. */
+  async function resetHome() {
+    try {
+      localStorage.removeItem("aia-home");
+    } catch {
+      /* sin localStorage */
+    }
+    await goHome();
+  }
+
+  /** Fija una casa nueva (pies en x, y de la ventana) y la lleva ahí. */
+  async function setHome(x, y) {
+    await ready;
+    const pos = clampPosition(x, y);
+    saveHome(pos.x, pos.y);
+    await goHome();
   }
 
   return {
@@ -340,6 +448,8 @@ export function createAssistant(options = {}) {
       await avatar.moveTo(x, y, opts);
     },
     goHome,
+    resetHome,
+    setHome,
     say,
     ask,
     runActions,
