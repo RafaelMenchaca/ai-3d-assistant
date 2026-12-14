@@ -12,6 +12,15 @@ import { createVoice } from "./voice.js";
 import { createDrag } from "./drag.js";
 
 const FIRST_ANIMATIONS = ["idle", "wave"];
+const LEAVE_MS = 400; // despedida: se desvanece y se encoge hacia sus pies
+const LEAVE_MS_REDUCED = 150;
+const HIDE_REPLY = "¡Va! Aquí abajo me encuentras 👋";
+const BACK_TEXT = "¡Ya volví!";
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Minúsculas y sin acentos, igual que backend/src/providers/mock.js.
+const normalize = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const HIDE_COMMAND = /\b(ocultate|escondete|vete un rato|desaparece|minimizate)\b/;
 
 /**
  * Crea la asistente dentro de `container`.
@@ -25,6 +34,12 @@ const FIRST_ANIMATIONS = ["idle", "wave"];
  * @param {boolean} [options.greet]       saluda al cargar
  * @param {boolean} [options.draggable]   se puede arrastrar con mouse, dedo o flechas (por defecto true).
  *   Donde se suelta pasa a ser su "casa" (se guarda en localStorage "aia-home"); doble click la regresa a la esquina.
+ * @param {boolean} [options.hideable]    se puede ocultar con el botón "–" o diciéndole "ocúltate" (por defecto true).
+ *   El estado se recuerda en localStorage "aia-hidden".
+ * @param {boolean|HTMLElement} [options.launcher]  burbuja para volver a mostrarla (por defecto true).
+ *   false = sin burbuja (la página llama show()); un HTMLElement = ese botón la muestra
+ *   (se le pone `hidden` mientras ella está visible).
+ * @param {(hidden: boolean) => void} [options.onHiddenChange]  se llama al terminar de ocultarse o mostrarse
  * @param {HTMLElement} [options.scrollSection]  sección alta donde el avatar gira con el scroll
  * @param {(progress: number) => void} [options.onScrollProgress]
  * @param {(active: boolean) => void} [options.onScrollActive]
@@ -40,6 +55,9 @@ export function createAssistant(options = {}) {
     debug = false,
     greet = true,
     draggable = true,
+    hideable = true,
+    launcher: launcherOption = true,
+    onHiddenChange,
     greeting = "¡Hola! Escríbeme abajo y platicamos.",
     scrollSection = null,
     onScrollProgress,
@@ -56,7 +74,11 @@ export function createAssistant(options = {}) {
   let story = null;
   let busy = false;
   let runningActions = false; // mientras camina a botones, pointer.js controla su posición
+  let actionsDone = Promise.resolve(); // se resuelve cuando termina runActions (y ya regresó a casa)
   let queue = null;
+  let drag = null;
+  let hidden = hideable && readHidden(); // estado destino (lo que verá quien pregunte `hidden`)
+  let visibility = Promise.resolve(); // cola de animaciones ocultar/mostrar
   const chat = createChat({ apiBase });
   const voice = createVoice({ apiBase, avatar: { setRate: (rate) => avatar?.setRate(rate) } });
   if (localStorage.getItem("aia-audio") === null && audioDefault) voice.setEnabled(true);
@@ -89,11 +111,59 @@ export function createAssistant(options = {}) {
       <div class="aia-shadow"></div>
       <div class="aia-tilt"><canvas class="aia-canvas" aria-hidden="true"></canvas></div>
       ${draggable ? '<div class="aia-grab"></div>' : ""}
+      ${
+        hideable
+          ? '<button class="aia-hide" type="button" aria-label="Ocultar a la asistente" title="Ocultar a la asistente">–</button>'
+          : ""
+      }
     </div>
     <div class="aia-loading" role="status">Cargando avatar…</div>
   `;
   container.append(root);
   const el = (selector) => root.querySelector(selector);
+
+  // Botón "–": frena el pointerdown para que no empiece un arrastre.
+  const hideButton = el(".aia-hide");
+  if (hideButton) {
+    const stop = (event) => event.stopPropagation();
+    const onHideClick = () => hide();
+    hideButton.addEventListener("pointerdown", stop);
+    hideButton.addEventListener("click", onHideClick);
+    cleanups.push(() => {
+      hideButton.removeEventListener("pointerdown", stop);
+      hideButton.removeEventListener("click", onHideClick);
+    });
+  }
+
+  // Burbuja para volver: la propia (true), la de la página (HTMLElement) o ninguna (false).
+  const ownLauncher = hideable && launcherOption === true;
+  let launcher = null;
+  if (ownLauncher) {
+    launcher = document.createElement("button");
+    launcher.type = "button";
+    launcher.className = "aia-launcher";
+    launcher.setAttribute("aria-label", "Mostrar a la asistente");
+    launcher.title = "Mostrar a la asistente";
+    launcher.innerHTML = '<span class="aia-launcher-icon" aria-hidden="true">✨</span>';
+    document.body.append(launcher);
+  } else if (hideable && launcherOption instanceof HTMLElement) {
+    launcher = launcherOption;
+  }
+  if (launcher) {
+    const onLauncherClick = () => show();
+    launcher.addEventListener("click", onLauncherClick);
+    cleanups.push(() => {
+      launcher.removeEventListener("click", onLauncherClick);
+      if (ownLauncher) launcher.remove();
+    });
+  }
+
+  // Si se quedó oculta la última vez, arranca oculta (sin despedida).
+  if (hidden) {
+    root.classList.add("is-hidden", "is-leaving");
+    if (chatBar) chatBar.element.hidden = true;
+  }
+  if (launcher) launcher.hidden = !hidden;
 
   // Esquina inferior derecha; si la barra de chat quedaría debajo del avatar, se sube un poco.
   const cornerPosition = (size) => {
@@ -185,10 +255,10 @@ export function createAssistant(options = {}) {
     cleanups.push(() => depth.destroy());
 
     if (draggable) {
-      const drag = createDrag({
+      drag = createDrag({
         avatar,
         grabEl: el(".aia-grab"),
-        canDrag: () => !runningActions && !story?.active,
+        canDrag: () => !hidden && !runningActions && !story?.active,
         clamp: (x, y) => clampPosition(x, y),
         onDragStateChange: (dragging) => root.classList.toggle("is-dragging", dragging),
         onGrab: () => {
@@ -226,7 +296,7 @@ export function createAssistant(options = {}) {
     el(".aia-loading").remove();
     root.classList.add("is-ready");
 
-    if (greet) avatar.play("wave");
+    if (greet && !hidden) avatar.play("wave");
     else avatar.play("idle");
 
     const pointer = createPointer({ avatar, reducedMotion });
@@ -238,7 +308,7 @@ export function createAssistant(options = {}) {
 
     bubbles = createBubbles({ avatar, reducedMotion });
     cleanups.push(() => bubbles.destroy());
-    if (greet && greeting) setTimeout(() => !busy && bubbles.show(greeting), 500);
+    if (greet && greeting && !hidden) setTimeout(() => !busy && !hidden && bubbles.show(greeting), 500);
 
     if (scrollSection) {
       story = createScrollStory({
@@ -254,6 +324,13 @@ export function createAssistant(options = {}) {
         },
       });
       cleanups.push(() => story.destroy());
+    }
+
+    // Arrancó oculta: sin render ni escenario hasta que la muestren.
+    // (Si en este rato ya la mostraron, show() espera a `ready` y la reanuda.)
+    if (root.classList.contains("is-hidden")) {
+      avatar.pause();
+      story?.pause();
     }
 
     // El resto de animaciones se carga cuando el navegador está libre.
@@ -361,6 +438,17 @@ export function createAssistant(options = {}) {
     chatBar?.setBusy(true);
     try {
       await ready;
+      // "ocúltate", "vete un rato"…: se resuelve aquí, sin llamar a la IA.
+      if (hideable && HIDE_COMMAND.test(normalize(text))) {
+        voice.stop();
+        bubbles.clear();
+        act("talk");
+        await bubbles.show(HIDE_REPLY).done;
+        await wait(700);
+        act("idle");
+        await hide();
+        return { text: HIDE_REPLY, emotion: "happy", actions: [] };
+      }
       bubbles.clear();
       const thought = bubbles.thinking();
       act("think");
@@ -394,6 +482,8 @@ export function createAssistant(options = {}) {
   /** Ejecuta acciones [{ name, args: { id } }] en cola y luego regresa a su lugar. */
   async function runActions(actions) {
     await ready;
+    let finished;
+    actionsDone = new Promise((resolve) => (finished = resolve));
     runningActions = true;
     updateLock();
     try {
@@ -407,6 +497,7 @@ export function createAssistant(options = {}) {
       }
       runningActions = false;
       updateLock();
+      finished();
     }
   }
 
@@ -426,6 +517,106 @@ export function createAssistant(options = {}) {
       /* sin localStorage */
     }
     await goHome();
+  }
+
+  function readHidden() {
+    try {
+      return localStorage.getItem("aia-hidden") === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function saveHidden(value) {
+    try {
+      if (value) localStorage.setItem("aia-hidden", "1");
+      else localStorage.removeItem("aia-hidden");
+    } catch {
+      /* sin localStorage: el estado dura solo esta visita */
+    }
+  }
+
+  /** Copia la cabeza del canvas actual a la burbuja; si no se puede, se queda el "✨". */
+  function snapshotFace() {
+    if (!ownLauncher || !avatar) return;
+    try {
+      const source = avatar.canvas;
+      const side = source.width * 0.55;
+      const sx = (source.width - side) / 2;
+      const sy = Math.max(0, source.height * 0.24 - side / 2);
+      const face = document.createElement("canvas");
+      face.className = "aia-launcher-face";
+      face.width = face.height = 112;
+      face.setAttribute("aria-hidden", "true");
+      face.getContext("2d").drawImage(source, sx, sy, side, side, 0, 0, face.width, face.height);
+      launcher.replaceChildren(face);
+    } catch {
+      /* canvas sin acceso: queda el ícono */
+    }
+  }
+
+  /** Oculta a la asistente (con despedida). Si ya está oculta, no hace nada. */
+  function hide() {
+    if (hidden) return visibility;
+    hidden = true;
+    visibility = visibility.then(doHide);
+    return visibility;
+  }
+
+  /** La vuelve a mostrar en su última casa. Si ya está visible, no hace nada. */
+  function show() {
+    if (!hidden) return visibility;
+    hidden = false;
+    visibility = visibility.then(doShow);
+    return visibility;
+  }
+
+  async function doHide() {
+    saveHidden(true);
+    drag?.cancel();
+    await ready;
+    // Si está tocando botones, termina, regresa a casa y luego se va.
+    while (runningActions) await actionsDone;
+    if (!hidden) return; // la mostraron mientras esperaba
+    voice.stop();
+    voice.cancelRecording();
+    chatBar?.setRecording(false);
+    showSubtitle("");
+    await story?.pause();
+    if (!reducedMotion) {
+      avatar.play("wave");
+      await wait(500);
+    }
+    bubbles.clear();
+    root.classList.add("is-leaving");
+    await wait(reducedMotion ? LEAVE_MS_REDUCED : LEAVE_MS);
+    snapshotFace();
+    root.classList.add("is-hidden");
+    if (chatBar) chatBar.element.hidden = true;
+    avatar.pause();
+    avatar.play("idle");
+    if (launcher) launcher.hidden = false;
+    onHiddenChange?.(true);
+  }
+
+  async function doShow() {
+    saveHidden(false);
+    if (launcher) launcher.hidden = true;
+    if (chatBar) chatBar.element.hidden = false;
+    await ready;
+    const home = homePosition(avatar.size);
+    avatar.face("right");
+    avatar.setPosition(home.x, home.y);
+    avatar.isHome = true;
+    avatar.resume();
+    root.classList.remove("is-hidden");
+    void root.offsetWidth; // aplica el estado "is-leaving" antes de quitarlo, para que haya transición
+    root.classList.remove("is-leaving");
+    story?.resume();
+    act("wave");
+    bubbles.show(BACK_TEXT);
+    await wait(reducedMotion ? LEAVE_MS_REDUCED : LEAVE_MS);
+    onHiddenChange?.(false);
   }
 
   /** Fija una casa nueva (pies en x, y de la ventana) y la lleva ahí. */
@@ -450,6 +641,12 @@ export function createAssistant(options = {}) {
     goHome,
     resetHome,
     setHome,
+    hide,
+    show,
+    toggle: () => (hidden ? show() : hide()),
+    get hidden() {
+      return hidden;
+    },
     say,
     ask,
     runActions,

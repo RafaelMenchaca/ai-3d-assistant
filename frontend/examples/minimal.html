@@ -19,6 +19,7 @@
     <!-- 2. Marca lo que la asistente puede tocar -->
     <button data-ai-id="greet" data-ai-label="Botón Saludar">Saludar</button>
     <button data-ai-id="color" data-ai-label="Botón Cambiar color de fondo">Cambiar color</button>
+    <button id="toggle">Ocultar / mostrar</button>
     <button id="remove">Quitar asistente</button>
     <p id="out"></p>
 
@@ -40,6 +41,7 @@
         (document.querySelector("#out").textContent = "👋 ¡Hola desde la página!");
       document.querySelector("[data-ai-id=color]").onclick = () =>
         (document.body.style.background = `hsl(${Math.random() * 360} 80% 92%)`);
+      document.querySelector("#toggle").onclick = () => assistant.toggle();
       document.querySelector("#remove").onclick = () => assistant.destroy();
     </script>
   </body>
