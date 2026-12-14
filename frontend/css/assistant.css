@@ -16,7 +16,6 @@
   inset: 0;
   transform-origin: 50% 100%;
   perspective: 900px;
-  transition: transform 0.2s ease-out;
 }
 
 .aia-tilt {
@@ -82,6 +81,71 @@
   /* !important porque depth.js escribe la opacidad de la sombra en línea */
   .aia-root.is-dragging .aia-shadow { scale: 0.7; opacity: 0.2 !important; }
 }
+
+/* Ocultar: botón "–" que sigue al cuerpo, arriba a la derecha */
+.aia-hide {
+  position: absolute;
+  right: 20%;
+  top: 12%;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(30 20 60 / 0.75);
+  color: #fff;
+  font: 700 1.1rem/1 system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.aia-hide:hover { background: #7c5cff; }
+.aia-root:hover .aia-hide,
+.aia-hide:focus-visible { opacity: 1; }
+.aia-hide:focus-visible { outline: 2px solid #7c5cff; outline-offset: 2px; }
+@media (hover: none) {
+  .aia-hide { opacity: 0.55; width: 24px; height: 24px; font-size: 0.95rem; }
+}
+.aia-root.is-dragging .aia-hide,
+.aia-root.is-locked .aia-hide { opacity: 0; pointer-events: none; }
+
+/* Despedida: se desvanece y se encoge hacia sus pies (opacity/scale, no transform: lo usan avatar.js y depth.js) */
+.aia-depth { transition: transform 0.2s ease-out, opacity 0.4s ease, scale 0.4s ease; }
+.aia-root.is-leaving .aia-depth { opacity: 0; scale: 0.4; }
+.aia-root.is-hidden { visibility: hidden; }
+.aia-chatbar[hidden] { display: none; }
+
+/* Burbuja para volver a mostrarla */
+.aia-launcher {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1003;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #7c5cff;
+  color: #fff;
+  font-size: 1.5rem;
+  box-shadow: 0 8px 24px rgb(40 20 90 / 0.3);
+  cursor: pointer;
+  animation: aia-pop 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.aia-launcher[hidden] { display: none; }
+.aia-launcher:hover { background: #6a48f5; }
+.aia-launcher:focus-visible { outline: 3px solid #ffd84d; outline-offset: 3px; }
+.aia-launcher-face { width: 100%; height: 100%; object-fit: cover; }
+[data-theme="dark"] .aia-launcher { border-color: #2c2450; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+@keyframes aia-pop { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
 
 .aia-loading {
   position: absolute;
@@ -258,7 +322,11 @@
 [data-theme="dark"] .aia-chatbar-input { color: #f1eeff; }
 
 @media (prefers-reduced-motion: reduce) {
-  .aia-depth { transition: none; }
+  /* Ocultar/mostrar: solo un fundido rápido, sin encogerse */
+  .aia-depth { transition: opacity 0.15s linear; }
+  .aia-root.is-leaving .aia-depth { scale: none; }
+  .aia-launcher { animation: none; }
+  .aia-hide { transition: none; }
   .aia-bubble, .aia-bubble.is-leaving, .aia-dots i { animation: none; }
 }
 

@@ -166,6 +166,9 @@ Hay un ejemplo completo y mínimo en [frontend/examples/minimal.html](frontend/e
 | `scrollSection` | elemento | — | Sección alta donde gira con el scroll (necesita un hijo `[data-aia-stage]` dentro de un contenedor `position: sticky`). |
 | `onScrollProgress` | función | — | Recibe el progreso 0..1 del giro. |
 | `draggable` | boolean | `true` | Se puede arrastrar (ver abajo). |
+| `hideable` | boolean | `true` | Se puede ocultar con el botón "–" o con "ocúltate" (ver abajo). |
+| `launcher` | boolean / elemento | `true` | Burbuja para volver a mostrarla. `false`: sin burbuja; un elemento: tu propio botón. |
+| `onHiddenChange` | función | — | Recibe `true`/`false` al terminar de ocultarse o mostrarse. |
 | `debug` | boolean | `false` | Panel de depuración. |
 
 ### Mover a la asistente
@@ -176,6 +179,23 @@ Hay un ejemplo completo y mínimo en [frontend/examples/minimal.html](frontend/e
 - No se puede agarrar mientras hace acciones en la página ni durante la sección de scroll.
 - Siempre queda completa en pantalla y encima de la barra de chat.
 - Para desactivarlo: `createAssistant({ ..., draggable: false })`.
+
+### Ocultar a la asistente
+
+- **Botón "–":** aparece arriba a la derecha de su cuerpo al pasar el mouse (o con Tab); en pantallas táctiles se ve siempre, más tenue.
+- **Por chat o voz:** "ocúltate", "escóndete", "vete un rato", "desaparece" o "minimízate". Se resuelve en el navegador: no llama a la IA.
+- Se despide, se desvanece y deja una **burbuja** con su carita en la esquina inferior derecha. Al tocarla vuelve a su última casa y dice "¡Ya volví!".
+- Mientras está oculta no dibuja nada, calla la voz y apaga el micrófono; la barra de chat también se oculta.
+- Se recuerda al recargar (`localStorage` `"aia-hidden"`).
+- **Tu propio botón:** pásalo en `launcher`; se le pone `hidden` mientras ella está visible.
+
+  ```js
+  createAssistant({ ..., launcher: document.querySelector("#mi-boton") });
+  // o sin botón y lo controlas tú:
+  createAssistant({ ..., launcher: false });
+  ```
+
+- Para desactivarlo: `hideable: false` (sin botón, sin comando y sin burbuja).
 
 ### Métodos
 
@@ -188,6 +208,10 @@ assistant.play("wave");                             // reproducir una animación
 assistant.voice.setEnabled(true);                   // activar la voz
 assistant.setHome(200, 500);                        // nueva "casa" (pies en x, y de la ventana)
 assistant.resetHome();                              // olvidar la casa y volver a la esquina
+await assistant.hide();                             // ocultarla (resuelve al terminar la animación)
+await assistant.show();                             // mostrarla otra vez
+await assistant.toggle();                           // ocultar o mostrar
+assistant.hidden;                                   // true si está oculta
 assistant.destroy();                                // quitar todo de la página
 ```
 
@@ -253,6 +277,7 @@ ai-3d-assistant/
       frames.js              carga del manifest y de los frames
       placeholder.js         personaje dibujado mientras no hay frames
       depth.js               inclinación, sombra, escala y parallax
+      drag.js                arrastrarla con mouse, dedo o teclado
       scroll.js              giro ligado al scroll
       chat.js                cliente de /api/chat e historial
       bubbles.js             globos de cómic
@@ -279,4 +304,5 @@ Rendimiento: el canvas solo se redibuja cuando cambia el frame; los frames reale
 | "Mi clave de IA no funciona" | La clave es inválida o fue revocada. |
 | La voz suena robótica | Estás usando la voz del navegador: revisa `TTS_MODEL` y tu clave. |
 | El micrófono no funciona | Da permiso en el candado de la barra de direcciones. Funciona en `localhost` o HTTPS. |
+| No aparece la asistente | Está oculta: toca la burbuja de la esquina, o borra `aia-hidden` del `localStorage`. |
 | 404 de frames en la consola | Normal mientras no haya frames reales: se usa el placeholder. |

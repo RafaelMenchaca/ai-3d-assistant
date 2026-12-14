@@ -44,6 +44,7 @@ export class Avatar {
     this.rafId = 0;
     this.moveRaf = 0;
     this.moveResolve = null; // resolve de la promesa de moveTo en curso
+    this.paused = false; // true mientras está oculta (sin render)
     this.stateName = "idle";
     this.rate = 1; // velocidad de reproducción (la voz la usa para el lip-sync)
     this.lastTick = performance.now();
@@ -321,6 +322,24 @@ export class Avatar {
     } else {
       ctx.drawImage(this.bufCurrent, 0, 0);
     }
+  }
+
+  /** Detiene el render y cualquier movimiento (por ejemplo, mientras está oculta). */
+  pause() {
+    if (this.paused) return;
+    this.paused = true;
+    cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
+    this.stopMove();
+  }
+
+  /** Reanuda el render sin "salto" en el reloj de la animación. */
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.lastTick = performance.now();
+    this.needsRender = true;
+    this.rafId = requestAnimationFrame(this.loop);
   }
 
   destroy() {
