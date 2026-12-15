@@ -35,14 +35,17 @@ const replyFormat = {
  * @param {{ system: string, messages: Array<{ role: "user" | "assistant", content: string }>, tools?: Array }} input
  * @returns {Promise<{ text: string, emotion: string, calls: Array<{ name: string, args: object }> }>}
  */
-export async function chat({ system, messages, tools = [] }) {
+export async function chat({ system, messages, tools = [], sections = [] }) {
   const openai = getClient();
+  // Los pasos de tour_page ocupan más tokens: con secciones, al menos 700.
+  const baseTokens = Number(process.env.CHAT_MAX_TOKENS) || 300;
+  const maxTokens = sections.length ? Math.max(700, baseTokens) : baseTokens;
   const response = await openai.responses.create({
     model: process.env.CHAT_MODEL || "gpt-6-luna",
     instructions: system,
     input: messages.map((m) => ({ role: m.role, content: m.content })),
     reasoning: { effort: process.env.CHAT_REASONING || "none" },
-    max_output_tokens: Number(process.env.CHAT_MAX_TOKENS) || 300,
+    max_output_tokens: maxTokens,
     text: { format: replyFormat },
     tools,
     tool_choice: tools.length ? "auto" : undefined,

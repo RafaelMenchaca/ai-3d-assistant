@@ -10,12 +10,15 @@ import { scanElements, createActionQueue } from "./actions.js";
 import { createPointer } from "./pointer.js";
 import { createVoice } from "./voice.js";
 import { createDrag } from "./drag.js";
+import { scanSections, sectionText } from "./sections.js";
 
 const FIRST_ANIMATIONS = ["idle", "wave"];
 const LEAVE_MS = 400; // despedida: se desvanece y se encoge hacia sus pies
 const LEAVE_MS_REDUCED = 150;
 const HIDE_REPLY = "¡Va! Aquí abajo me encuentras 👋";
 const BACK_TEXT = "¡Ya volví!";
+const TOUR_MAX_STEPS = 8;
+const TOUR_PAUSE_MS = 400; // pausa al terminar de describir cada sección
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Minúsculas y sin acentos, igual que backend/src/providers/mock.js.
@@ -76,6 +79,9 @@ export function createAssistant(options = {}) {
   let runningActions = false; // mientras camina a botones, pointer.js controla su posición
   let actionsDone = Promise.resolve(); // se resuelve cuando termina runActions (y ya regresó a casa)
   let queue = null;
+  let pointer = null;
+  let touring = false; // las acciones en curso son un recorrido (se pueden cancelar)
+  let tourGen = 0; // sube al cancelar: el paso en curso deja de hablar
   let drag = null;
   let hidden = hideable && readHidden(); // estado destino (lo que verá quien pregunte `hidden`)
   let visibility = Promise.resolve(); // cola de animaciones ocultar/mostrar
@@ -299,11 +305,12 @@ export function createAssistant(options = {}) {
     if (greet && !hidden) avatar.play("wave");
     else avatar.play("idle");
 
-    const pointer = createPointer({ avatar, reducedMotion });
+    pointer = createPointer({ avatar, reducedMotion, clamp: (x, y) => clampPosition(x, y) });
     queue = createActionQueue({
       click_element: (el) => pointer.clickElement(el),
       point_at: (el) => pointer.pointAt(el),
       scroll_to: (el) => pointer.scrollTo(el),
+      tour_section: (el, action) => tourStep(el, action.args?.text),
     });
 
     bubbles = createBubbles({ avatar, reducedMotion });
@@ -399,6 +406,11 @@ export function createAssistant(options = {}) {
   async function toggleMic() {
     await ready;
     if (!voice.recording) {
+      if (touring) {
+        // Grabar corta el recorrido (el micrófono queda libre cuando termina de regresar).
+        stopTour();
+        return;
+      }
       if (busy) return;
       try {
         voice.stop();
@@ -433,6 +445,7 @@ export function createAssistant(options = {}) {
 
   /** Envía un mensaje a la IA: piensa, responde en un globo y vuelve a idle. */
   async function ask(text) {
+    if (hidden) return null;
     if (busy || !text?.trim()) return;
     busy = true;
     chatBar?.setBusy(true);
@@ -454,7 +467,7 @@ export function createAssistant(options = {}) {
       act("think");
       let reply;
       try {
-        reply = await chat.send(text.trim(), { pageElements: scanElements() });
+        reply = await chat.send(text.trim(), { pageElements: scanElements(), pageSections: scanSections() });
       } catch (error) {
         thought.close();
         await say(error.friendly || "Algo salió mal. Intenta otra vez.", { emotion: "thinking" });
@@ -482,14 +495,23 @@ export function createAssistant(options = {}) {
   /** Ejecuta acciones [{ name, args: { id } }] en cola y luego regresa a su lugar. */
   async function runActions(actions) {
     await ready;
+    // Un recorrido no arranca si la ocultaron mientras decía su frase de entrada.
+    if (hidden && actions.some((a) => a.name === "tour_section")) return [];
     let finished;
     actionsDone = new Promise((resolve) => (finished = resolve));
     runningActions = true;
+    touring = actions.some((a) => a.name === "tour_section");
+    if (touring) document.addEventListener("keydown", onTourKey);
     updateLock();
     try {
       await story?.pause();
       await queue.run(actions);
     } finally {
+      if (touring) {
+        document.removeEventListener("keydown", onTourKey);
+        clearTouring();
+        touring = false;
+      }
       story?.resume();
       if (!story?.active) {
         await goHome();
@@ -498,6 +520,82 @@ export function createAssistant(options = {}) {
       runningActions = false;
       updateLock();
       finished();
+    }
+  }
+
+  /** Un paso del recorrido: va a la sección, la señala y la describe (voz o globo). */
+  async function tourStep(el, text) {
+    const gen = tourGen;
+    bubbles.clear();
+    const unmark = await pointer.presentSection(el);
+    try {
+      if (gen !== tourGen || !text) return;
+      const spoke = await speakAloud(text);
+      if (gen !== tourGen) return;
+      if (!spoke) {
+        act("talk");
+        await bubbles.show(text, { variant: "normal" }).done;
+      }
+      act("idle");
+      if (gen === tourGen) await wait(TOUR_PAUSE_MS);
+    } finally {
+      unmark();
+    }
+  }
+
+  function clearTouring() {
+    document.querySelectorAll(".aia-touring").forEach((el) => el.classList.remove("aia-touring"));
+  }
+
+  function onTourKey(event) {
+    if (event.key === "Escape" && touring) {
+      event.preventDefault();
+      stopTour();
+    }
+  }
+
+  /** Corta el recorrido: se calla, quita globos y resaltados, y regresa a casa. */
+  function stopTour() {
+    if (!touring) return Promise.resolve();
+    queue.cancel();
+    tourGen++;
+    voice.stop();
+    showSubtitle("");
+    bubbles.clear();
+    clearTouring();
+    return actionsDone;
+  }
+
+  /** Recorrido sin IA (cero tokens): usa las secciones marcadas tal cual. */
+  async function tour({ intro = "¡Te enseño la página!" } = {}) {
+    if (hidden || busy) return null;
+    busy = true;
+    chatBar?.setBusy(true);
+    try {
+      await ready;
+      if (hidden) return null;
+      const sections = scanSections();
+      if (!sections.length) {
+        await say("No encontré secciones para explicarte.", { emotion: "thinking" });
+        return null;
+      }
+      const actions = sections
+        .slice(0, TOUR_MAX_STEPS)
+        .map((s) => ({ name: "tour_section", args: { id: s.id, text: sectionText(s) } }));
+      voice.stop();
+      bubbles.clear();
+      if (intro) {
+        const spoke = await speakAloud(intro);
+        if (!spoke) {
+          act("talk");
+          await bubbles.show(intro, { variant: "normal" }).done;
+        }
+      }
+      await runActions(actions);
+      return { text: intro, emotion: "happy", actions };
+    } finally {
+      busy = false;
+      chatBar?.setBusy(false);
     }
   }
 
@@ -575,6 +673,8 @@ export function createAssistant(options = {}) {
     saveHidden(true);
     drag?.cancel();
     await ready;
+    // En un recorrido: termina el paso actual y salta los demás.
+    if (touring) queue.cancel();
     // Si está tocando botones, termina, regresa a casa y luego se va.
     while (runningActions) await actionsDone;
     if (!hidden) return; // la mostraron mientras esperaba
@@ -649,6 +749,8 @@ export function createAssistant(options = {}) {
     },
     say,
     ask,
+    tour,
+    stopTour,
     runActions,
     voice,
     get history() {
@@ -656,6 +758,9 @@ export function createAssistant(options = {}) {
     },
     destroy() {
       destroyed = true;
+      queue?.cancel();
+      document.removeEventListener("keydown", onTourKey);
+      clearTouring();
       cleanups.forEach((fn) => fn());
       avatar?.destroy();
       frames?.destroy();

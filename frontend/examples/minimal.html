@@ -10,18 +10,30 @@
       body { font-family: system-ui, sans-serif; margin: 0; padding: 3rem; background: #fafafa; }
       button { font: inherit; padding: 0.6rem 1rem; border-radius: 8px; border: 1px solid #ccc; cursor: pointer; }
       #out { margin-top: 1rem; font-weight: 600; }
+      section { min-height: 60vh; padding: 1rem 0; }
     </style>
   </head>
   <body>
-    <h1>Ejemplo mínimo</h1>
-    <p>Página sin nada de la demo: solo la asistente y dos botones marcados con <code>data-ai-id</code>.</p>
+    <!-- 2. Marca las secciones que puede explicar (data-aiko) y lo que puede tocar (data-ai-id) -->
+    <section id="intro" data-aiko="Una página sin nada de la demo: solo la asistente y unos botones.">
+      <h1>Ejemplo mínimo</h1>
+      <p>Página sin nada de la demo: solo la asistente y dos botones marcados con <code>data-ai-id</code>.</p>
+    </section>
 
-    <!-- 2. Marca lo que la asistente puede tocar -->
-    <button data-ai-id="greet" data-ai-label="Botón Saludar">Saludar</button>
-    <button data-ai-id="color" data-ai-label="Botón Cambiar color de fondo">Cambiar color</button>
-    <button id="toggle">Ocultar / mostrar</button>
-    <button id="remove">Quitar asistente</button>
-    <p id="out"></p>
+    <section id="botones" data-aiko="Botones que puedo tocar por ti: saludar y cambiar el color de fondo.">
+      <h2>Botones</h2>
+      <button data-ai-id="greet" data-ai-label="Botón Saludar">Saludar</button>
+      <button data-ai-id="color" data-ai-label="Botón Cambiar color de fondo">Cambiar color</button>
+      <p id="out"></p>
+    </section>
+
+    <!-- Sin data-aiko: se presenta con su título ("Aquí está Controles.") -->
+    <section>
+      <h2>Controles</h2>
+      <button id="tour">Recorrido</button>
+      <button id="toggle">Ocultar / mostrar</button>
+      <button id="remove">Quitar asistente</button>
+    </section>
 
     <!-- 3. Contenedor -->
     <div id="assistant"></div>
@@ -34,13 +46,15 @@
         container: document.querySelector("#assistant"),
         manifestUrl: "../avatar/manifest.json",
         apiBase: "http://localhost:3000/api",
-        greeting: "¡Hola! Pídeme que salude o que cambie el color.",
+        greeting: "¡Hola! Pregúntame qué hay aquí, o pídeme que salude o que cambie el color.",
       });
 
       document.querySelector("[data-ai-id=greet]").onclick = () =>
         (document.querySelector("#out").textContent = "👋 ¡Hola desde la página!");
       document.querySelector("[data-ai-id=color]").onclick = () =>
         (document.body.style.background = `hsl(${Math.random() * 360} 80% 92%)`);
+      // Recorrido sin IA: lee las secciones y no llama a /api/chat.
+      document.querySelector("#tour").onclick = () => assistant.tour();
       document.querySelector("#toggle").onclick = () => assistant.toggle();
       document.querySelector("#remove").onclick = () => assistant.destroy();
     </script>

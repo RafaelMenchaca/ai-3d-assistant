@@ -361,6 +361,18 @@
   .aia-ripple, .aia-highlight-section { animation: none; }
 }
 
+/* Recorrido: la sección que está explicando (contorno y fondo suaves, sin tocar su background) */
+.aia-touring {
+  box-shadow: inset 0 0 0 3px rgb(124 92 255 / 0.55), inset 0 0 0 100vmax rgb(124 92 255 / 0.06) !important;
+  transition: box-shadow 0.3s ease;
+}
+[data-theme="dark"] .aia-touring {
+  box-shadow: inset 0 0 0 3px rgb(164 139 255 / 0.7), inset 0 0 0 100vmax rgb(164 139 255 / 0.1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aia-touring { transition: none; }
+}
+
 /* Botones de voz y micrófono */
 .aia-chatbar-icon {
   display: grid;

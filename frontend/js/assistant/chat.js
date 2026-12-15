@@ -20,7 +20,7 @@ export function createChat({ apiBase }) {
    * Envía un mensaje del usuario y devuelve { text, emotion, actions }.
    * Si falla, lanza un Error con `friendly` = texto amable para el globo.
    */
-  async function send(text, { pageElements = [] } = {}) {
+  async function send(text, { pageElements = [], pageSections = [] } = {}) {
     history.push({ role: "user", content: text });
     save();
     let res;
@@ -28,7 +28,7 @@ export function createChat({ apiBase }) {
       res = await fetch(`${apiBase}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history, pageElements }),
+        body: JSON.stringify({ messages: history, pageElements, pageSections }),
       });
     } catch {
       history.pop();

@@ -1,7 +1,15 @@
 import { Router } from "express";
 import { getProvider } from "../providers/index.js";
 import { buildSystemPrompt } from "../persona.js";
-import { tools, sanitizeElements, describeElements, normalizeActions, fallbackText } from "../tools.js";
+import {
+  tools,
+  sanitizeElements,
+  describeElements,
+  sanitizeSections,
+  describeSections,
+  normalizeActions,
+  fallbackText,
+} from "../tools.js";
 
 const MAX_HISTORY = 12;
 const MAX_CHARS = 1000;
@@ -10,7 +18,7 @@ export const chatRouter = Router();
 
 chatRouter.post("/chat", async (req, res, next) => {
   try {
-    const { messages, pageElements } = req.body || {};
+    const { messages, pageElements, pageSections } = req.body || {};
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: "bad_request", message: "Envía { messages: [...] }." });
     }
@@ -24,16 +32,21 @@ chatRouter.post("/chat", async (req, res, next) => {
     }
 
     const elements = sanitizeElements(pageElements);
+    const sections = sanitizeSections(pageSections);
     const provider = getProvider();
     const reply = await provider.chat({
-      system: buildSystemPrompt({ elementsText: describeElements(elements) }),
+      system: buildSystemPrompt({
+        elementsText: describeElements(elements),
+        sectionsText: describeSections(sections),
+      }),
       messages: clean,
-      tools: elements.length ? tools : [],
+      tools: elements.length || sections.length ? tools : [],
       elements,
+      sections,
     });
 
     // Respuesta normalizada para el navegador, sin importar el proveedor.
-    const { actions, emotion } = normalizeActions(reply.calls || [], elements);
+    const { actions, emotion } = normalizeActions(reply.calls || [], elements, sections);
     res.json({
       text: reply.text || fallbackText(actions),
       emotion: emotion || (actions.length && reply.emotion === "neutral" ? "happy" : reply.emotion),

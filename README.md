@@ -197,6 +197,27 @@ Hay un ejemplo completo y mínimo en [frontend/examples/minimal.html](frontend/e
 
 - Para desactivarlo: `hideable: false` (sin botón, sin comando y sin burbuja).
 
+### Explicar la página (recorrido)
+
+Pregúntale "¿qué hay aquí?", "explícame la página" o "dame un tour". Recorre las secciones de arriba a abajo: hace scroll, camina hacia cada una, la señala, la resalta y la describe en un globo (o con voz si el audio está activo). Al final regresa a su casa.
+
+Marca las secciones con `data-aiko` (la descripción que usará):
+
+```html
+<section id="about" data-aiko="Quién soy y qué me gusta hacer.">
+  <h2>Sobre mí</h2>
+</section>
+<div data-aiko="Precios y planes" data-aiko-title="Planes">…</div>
+<section data-aiko-skip>…esta no entra al recorrido…</section>
+```
+
+- **Título:** `data-aiko-title`, si no el primer `h1`–`h3` de adentro, si no `aria-label`, si no el `id`.
+- **Respaldo:** los `<section>` sin `data-aiko` también cuentan si tienen título ("Aquí está {título}.").
+- No cuentan las secciones ocultas, las que tienen `data-aiko-skip` ni las que están dentro de otra sección marcada. Máximo 10.
+- **Cancelar:** Escape, ocultarla con el "–" (termina el paso actual y regresa) o `assistant.stopTour()`.
+- **No es scraping:** solo lee el DOM de esta misma página y manda a la IA una lista corta (id, título, descripción, posición). Nunca manda el HTML.
+- **Sin IA (cero tokens):** `assistant.tour()` usa las descripciones tal cual, sin llamar a `/api/chat`.
+
 ### Métodos
 
 ```js
@@ -212,6 +233,8 @@ await assistant.hide();                             // ocultarla (resuelve al te
 await assistant.show();                             // mostrarla otra vez
 await assistant.toggle();                           // ocultar o mostrar
 assistant.hidden;                                   // true si está oculta
+await assistant.tour();                             // recorrido por las secciones, sin IA
+assistant.stopTour();                               // cortar el recorrido y regresar a casa
 assistant.destroy();                                // quitar todo de la página
 ```
 
@@ -228,6 +251,8 @@ Para la sección de giro con scroll:
 ## 7. Cambiar de proveedor de IA
 
 El frontend no sabe qué IA se usa: solo habla con `/api/chat`, `/api/tts` y `/api/stt`, y la respuesta siempre es `{ text, emotion, actions }`.
+
+El cuerpo de `/api/chat` es `{ messages, pageElements, pageSections }`: `pageSections` es la lista corta de secciones (`id`, `title`, `description`, `top` en %, `visible`). Cuando la IA llama `tour_page`, el servidor responde acciones `{ name: "tour_section", args: { id, text } }` (máximo 8), que el navegador ejecuta una por una.
 
 Para agregar otro proveedor (Anthropic, Gemini, un modelo local…):
 
@@ -279,6 +304,7 @@ ai-3d-assistant/
       depth.js               inclinación, sombra, escala y parallax
       drag.js                arrastrarla con mouse, dedo o teclado
       scroll.js              giro ligado al scroll
+      sections.js            secciones data-aiko para el recorrido
       chat.js                cliente de /api/chat e historial
       bubbles.js             globos de cómic
       ui.js                  barra de chat, voz y micrófono
@@ -305,4 +331,5 @@ Rendimiento: el canvas solo se redibuja cuando cambia el frame; los frames reale
 | La voz suena robótica | Estás usando la voz del navegador: revisa `TTS_MODEL` y tu clave. |
 | El micrófono no funciona | Da permiso en el candado de la barra de direcciones. Funciona en `localhost` o HTTPS. |
 | No aparece la asistente | Está oculta: toca la burbuja de la esquina, o borra `aia-hidden` del `localStorage`. |
+| No explica una sección | Revisa que tenga `data-aiko` (o sea un `<section>` con título), que no tenga `data-aiko-skip` y que no esté oculta. |
 | 404 de frames en la consola | Normal mientras no haya frames reales: se usa el placeholder. |

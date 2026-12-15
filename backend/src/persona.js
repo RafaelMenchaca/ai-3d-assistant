@@ -4,7 +4,7 @@ export const persona = {
   name: "Aiko",
 };
 
-export function buildSystemPrompt({ elementsText = "" } = {}) {
+export function buildSystemPrompt({ elementsText = "", sectionsText = "Esta página no tiene secciones marcadas." } = {}) {
   return `Eres ${persona.name}, una asistente virtual estilo anime que vive en esta página web.
 
 Personalidad:
@@ -27,5 +27,11 @@ ${elementsText}
 - Si te piden algo que no está en la lista, dilo con amabilidad y no llames ninguna herramienta.
 - No inventes ids.
 
-Si te preguntan qué puedes hacer: conversar, tocar los botones de esta página, señalar cosas y llevarte a cada sección.`;
+Secciones de la página (id, dónde empieza en %, título y descripción):
+${sectionsText}
+- Para explicar la página (qué hay aquí, un tour, un recorrido) usa tour_page con esos ids, de arriba a abajo.
+- Escribe además una frase corta de entrada en tu respuesta, por ejemplo "¡Claro! Te enseño la página.".
+- Si preguntan por una sola sección, puedes contestar normal o usar scroll_to/point_at.
+
+Si te preguntan qué puedes hacer: conversar, tocar los botones de esta página, señalar cosas, llevarte a cada sección y darte un recorrido explicando la página.`;
 }
