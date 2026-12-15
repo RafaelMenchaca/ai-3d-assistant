@@ -1,5 +1,5 @@
 // Animación de "tocar" elementos de la página: ir, señalar, tocar y volver.
-import { isInViewport } from "./actions.js";
+import { isInViewport, isUsable } from "./actions.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -34,7 +34,12 @@ function ripple(x, y) {
   setTimeout(() => dot.remove(), 1000);
 }
 
-export function createPointer({ avatar, reducedMotion = false, onBusyChange }) {
+/**
+ * @param {object} opts
+ * @param {(x: number, y: number) => { x: number, y: number }} [opts.clamp]  límite de los pies
+ *   (solo lo usa presentSection, para que el recorrido no la saque de la pantalla)
+ */
+export function createPointer({ avatar, reducedMotion = false, onBusyChange, clamp }) {
   const behavior = reducedMotion ? "auto" : "smooth";
 
   async function bringIntoView(el, block = "center") {
@@ -44,8 +49,13 @@ export function createPointer({ avatar, reducedMotion = false, onBusyChange }) {
   }
 
   /** Mueve al avatar para que la punta de su dedo quede sobre el centro del elemento. */
-  async function approach(el) {
-    const target = center(el);
+  function approach(el) {
+    return approachPoint(() => center(el));
+  }
+
+  /** Igual que approach, pero hacia un punto que se recalcula cada frame (y con límite opcional). */
+  async function approachPoint(getPoint, limit) {
+    const target = getPoint();
     const facing = target.x < avatar.position.x ? "left" : "right";
     avatar.face(facing);
     avatar.isHome = false;
@@ -53,10 +63,40 @@ export function createPointer({ avatar, reducedMotion = false, onBusyChange }) {
       duration: reducedMotion ? 0 : 850,
       // El destino se recalcula cada frame por si la página se mueve.
       follow: () => {
-        const c = center(el);
-        return avatar.feetForHandAt(c.x, c.y, facing);
+        const c = getPoint();
+        const feet = avatar.feetForHandAt(c.x, c.y, facing);
+        return limit ? limit(feet.x, feet.y) : feet;
       },
     });
+  }
+
+  /**
+   * Recorrido: deja la sección arriba de la pantalla, camina a su título, la resalta y la señala.
+   * Devuelve una función que quita el resaltado.
+   */
+  async function presentSection(el) {
+    onBusyChange?.(true);
+    try {
+      const fits = el.getBoundingClientRect().height <= window.innerHeight * 0.85;
+      el.scrollIntoView({ behavior, block: fits ? "center" : "start", inline: "nearest" });
+      await waitForScrollEnd(2000);
+      // El primer h1–h3 visible de adentro; si no hay, un punto arriba a la izquierda de la sección.
+      const heading = [...el.querySelectorAll("h1, h2, h3")].find(
+        (h) => isUsable(h) && isInViewport(h, 40) && getComputedStyle(h).opacity !== "0"
+      );
+      const spot = heading
+        ? () => center(heading)
+        : () => {
+            const r = el.getBoundingClientRect();
+            return { x: r.left + r.width * 0.25, y: Math.max(r.top, 0) + 80 };
+          };
+      await approachPoint(spot, clamp);
+      el.classList.add("aia-touring");
+      await avatar.play("point");
+    } finally {
+      onBusyChange?.(false);
+    }
+    return () => el.classList.remove("aia-touring");
   }
 
   async function pointAt(el) {
@@ -121,5 +161,5 @@ export function createPointer({ avatar, reducedMotion = false, onBusyChange }) {
     }
   }
 
-  return { pointAt, clickElement, scrollTo };
+  return { pointAt, clickElement, scrollTo, presentSection };
 }

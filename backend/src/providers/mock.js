@@ -12,9 +12,17 @@ let index = 0;
 const GENERIC = new Set(["boton", "seccion", "ventana", "enlace", "pagina"]);
 const normalize = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-export async function chat({ messages, elements = [] }) {
+const TOUR_REQUEST = /que hay aqui|explicame|recorrido|tour|de que (trata|va) (la|esta) pagina|ensename la pagina/;
+
+export async function chat({ messages, elements = [], sections = [] }) {
   await new Promise((r) => setTimeout(r, 700));
   const last = normalize(messages.at(-1)?.content || "");
+
+  // Recorrido simulado: describe cada sección con su propia descripción.
+  if (sections.length && TOUR_REQUEST.test(last)) {
+    const steps = sections.map((s) => ({ id: s.id, text: s.description || `Aquí está ${s.title}.` }));
+    return { text: "¡Claro! Te enseño la página.", emotion: "happy", calls: [{ name: "tour_page", args: { steps } }] };
+  }
 
   // Acciones simuladas por palabras clave, para probar la Fase 4 sin IA.
   const target = elements.find((e) => {
