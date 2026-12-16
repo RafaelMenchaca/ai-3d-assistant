@@ -23,6 +23,7 @@ Proyecto personal de portafolio. Especificación completa por fases en [docs/SPE
 7. [Cambiar de proveedor de IA](#7-cambiar-de-proveedor-de-ia)
 8. [Estructura del proyecto](#8-estructura-del-proyecto)
 9. [Problemas comunes](#9-problemas-comunes)
+10. [Publicar como sitio estático (más adelante)](#10-publicar-como-sitio-estático-más-adelante)
 
 ---
 
@@ -74,6 +75,15 @@ La clave de IA vive **solo** en `backend/.env`; nunca llega al navegador y ese a
 > ⚠️ OpenAI apaga `gpt-4o-mini-tts` el **6 de enero de 2027**. Cuando pase, la asistente usa sola la voz del navegador; para recuperar la voz de OpenAI habrá que migrar `speak()` a la Realtime API (ver [sección 7](#7-cambiar-de-proveedor-de-ia)).
 
 ## 3. Usar la página demo
+
+La demo (`frontend/index.html`) es una landing de portafolio que presenta a Aiko. Secciones: Inicio, Qué sabe hacer, 360°, Pruébala, Cómo funciona, Proyectos, Sobre mí y Habilidades. Los textos de ejemplo que debes cambiar por los tuyos están marcados con `TODO` en el HTML.
+
+- **"Dame un tour":** recorre las secciones y las explica, sin IA.
+- **"Pruébalo":** cada tarjeta de "Qué sabe hacer" muestra esa función en vivo. Corre una a la vez: mientras Aiko está ocupada, los demás clicks se ignoran.
+- **Frases sugeridas:** en "Pruébala", cada una se manda como si la hubieras escrito.
+- **Sin servidor:** si no hay backend, Aiko responde con frases programadas (`frontend/js/demo/local-brain.js`), habla con la voz del navegador y la cabecera dice "Modo demo". Para probarlo en local: http://localhost:5173/?offline (ahí tampoco aparece el micrófono).
+
+Lo que puedes hacer con ella:
 
 - **Chat:** escribe abajo. La asistente piensa (nube con puntitos), responde en un globo con efecto máquina de escribir y vuelve a reposo. Las sorpresas salen en globo de grito.
 - **Voz:** el botón 🔇/🔊 activa la voz (apagada por defecto, se recuerda). Con voz: habla, mueve la boca según el volumen y muestra subtítulos. Si la voz de OpenAI falla, usa la del navegador; si tampoco hay, vuelve a los globos.
@@ -158,7 +168,8 @@ Hay un ejemplo completo y mínimo en [frontend/examples/minimal.html](frontend/e
 | --- | --- | --- | --- |
 | `container` | elemento | **obligatoria** | Dónde se monta el avatar. |
 | `manifestUrl` | string | `"avatar/manifest.json"` | Manifest de los frames. |
-| `apiBase` | string | `"/api"` | URL de la API. |
+| `apiBase` | string / `null` | `"/api"` | URL de la API. `null`: sin servidor (responde `localReply`, voz del navegador y sin micrófono). |
+| `localReply` | función | — | "Cerebro local" sin IA: responde si `apiBase` es `null` o si no se puede conectar con el servidor (ver abajo). |
 | `height` | número | 40% del alto, máx. 340 | Alto del avatar en px. |
 | `chat` | boolean | `true` | Muestra la barra de chat. |
 | `audioDefault` | boolean | `false` | Voz encendida la primera vez. |
@@ -170,6 +181,23 @@ Hay un ejemplo completo y mínimo en [frontend/examples/minimal.html](frontend/e
 | `launcher` | boolean / elemento | `true` | Burbuja para volver a mostrarla. `false`: sin burbuja; un elemento: tu propio botón. |
 | `onHiddenChange` | función | — | Recibe `true`/`false` al terminar de ocultarse o mostrarse. |
 | `debug` | boolean | `false` | Panel de depuración. |
+
+### Responder sin servidor (`localReply`)
+
+`localReply(text, { pageElements, pageSections })` devuelve lo mismo que `/api/chat`, `{ text, emotion, actions }`, o una promesa. Las acciones se validan en el navegador igual que las de la IA.
+
+```js
+createAssistant({
+  ...,
+  apiBase: null,
+  localReply: (text) =>
+    /contacto/i.test(text)
+      ? { text: "¡Claro, lo abro!", emotion: "happy", actions: [{ name: "click_element", args: { id: "contact" } }] }
+      : { text: "Pregúntame por el contacto.", emotion: "neutral", actions: [] },
+});
+```
+
+Si hay `apiBase`, solo se usa cuando falla la conexión; los errores que responde el servidor (clave inválida, límite de mensajes…) se muestran como siempre. Hay un ejemplo completo en [frontend/js/demo/local-brain.js](frontend/js/demo/local-brain.js).
 
 ### Mover a la asistente
 
@@ -226,7 +254,8 @@ assistant.say("Hola", { emotion: "happy" });        // decir algo (globo o voz)
 await assistant.ask("¿qué puedes hacer?");          // preguntar a la IA
 assistant.runActions([{ name: "click_element", args: { id: "contact" } }]);
 assistant.play("wave");                             // reproducir una animación
-assistant.voice.setEnabled(true);                   // activar la voz
+assistant.setAudio(true);                           // activar la voz y actualizar el botón 🔇/🔊
+assistant.busy;                                     // true si responde, hace acciones o da un recorrido
 assistant.setHome(200, 500);                        // nueva "casa" (pies en x, y de la ventana)
 assistant.resetHome();                              // olvidar la casa y volver a la esquina
 await assistant.hide();                             // ocultarla (resuelve al terminar la animación)
@@ -290,12 +319,15 @@ ai-3d-assistant/
     src/providers/           openai.js, mock.js, index.js
     .env.example
   frontend/                  HTML + CSS + JS puro, sin build
-    index.html               página demo
+    index.html               página demo (landing)
+    favicon.svg              ícono de la pestaña
+    .nojekyll                para que GitHub Pages sirva los archivos tal cual
     examples/minimal.html    ejemplo mínimo para otro proyecto
     css/demo.css             estilos de la demo
     css/assistant.css        estilos de la asistente (prefijo aia-)
-    js/main.js               arranca la asistente en la demo
-    js/config.js             URL de la API
+    js/main.js               arranca la asistente y los botones de la landing
+    js/config.js             decide la URL de la API (o null: sin servidor)
+    js/demo/local-brain.js   respuestas sin servidor ni IA
     js/assistant/
       index.js               createAssistant (API pública)
       avatar.js              reproductor de frames y máquina de estados
@@ -323,7 +355,7 @@ Rendimiento: el canvas solo se redibuja cuando cambia el frame; los frames reale
 
 | Síntoma | Solución |
 | --- | --- |
-| "API: sin conexión" o `ERR_CONNECTION_REFUSED` | El backend no está corriendo. Revisa la terminal de `npm run dev`. |
+| "Modo demo (servidor apagado)" o `ERR_CONNECTION_REFUSED` | El backend no está corriendo; Aiko responde con frases programadas. Revisa la terminal de `npm run dev`. |
 | `Cannot find package 'openai'` o "Faltan dependencias" | Corre `npm install` en la raíz (después de cada `git pull` que agregue paquetes). |
 | `EADDRINUSE` en 3000 o 5173 | Ya tienes otro `npm run dev` abierto. Ciérralo o usa esa ventana. |
 | "Todavía no tengo mi clave de IA" | Pon `OPENAI_API_KEY` en `backend/.env` y reinicia. |
@@ -333,3 +365,45 @@ Rendimiento: el canvas solo se redibuja cuando cambia el frame; los frames reale
 | No aparece la asistente | Está oculta: toca la burbuja de la esquina, o borra `aia-hidden` del `localStorage`. |
 | No explica una sección | Revisa que tenga `data-aiko` (o sea un `<section>` con título), que no tenga `data-aiko-skip` y que no esté oculta. |
 | 404 de frames en la consola | Normal mientras no haya frames reales: se usa el placeholder. |
+
+## 10. Publicar como sitio estático (más adelante)
+
+**Todavía no está publicado.** La carpeta `frontend/` ya está lista: no necesita build, sus rutas son relativas (funciona bajo una subcarpeta como `/ai-3d-assistant/`) y no contiene claves.
+
+Qué cambia al publicarla sin backend:
+
+- `apiBase` queda en `null` y la cabecera dice "Modo demo (sin servidor)".
+- Responde el cerebro local (`js/demo/local-brain.js`), sin IA real.
+- Usa la voz del navegador y no muestra el micrófono.
+
+Antes de publicar, reemplaza los `TODO` de `frontend/index.html` con tus datos.
+
+### GitHub Pages
+
+Elige una opción:
+
+- **Rama `gh-pages`:** copia solo `frontend/` a esa rama y actívala en *Settings → Pages → Deploy from a branch* (`gh-pages`, carpeta `/ (root)`).
+
+  ```bash
+  git subtree push --prefix frontend origin gh-pages
+  ```
+
+- **GitHub Actions:** en *Settings → Pages* elige *GitHub Actions* y crea un workflow con las acciones oficiales `actions/upload-pages-artifact` (con `path: frontend`) y `actions/deploy-pages`. Este repo no incluye ese workflow.
+
+La página quedaría en `https://<usuario>.github.io/ai-3d-assistant/`.
+
+### Dominio propio
+
+Sube el contenido de `frontend/` a cualquier hosting estático con HTTPS. Si usas GitHub Pages, escribe el dominio en *Settings → Pages → Custom domain* y configura el DNS que te indique.
+
+### Conectar un backend después
+
+1. Despliega `backend/` en un servidor con HTTPS y configura ahí sus variables (`OPENAI_API_KEY`, `AI_PROVIDER`…).
+2. En `CORS_ORIGINS` pon el origen de la página, sin ruta: `https://<usuario>.github.io` o `https://tu-dominio.com`.
+3. En el `<head>` de `frontend/index.html` agrega:
+
+   ```html
+   <meta name="aia-api-base" content="https://api.tu-dominio.com/api" />
+   ```
+
+Si ese backend se cae, la página sigue funcionando con el cerebro local.
