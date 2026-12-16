@@ -6,7 +6,8 @@ export function createVoice({ apiBase, avatar }) {
   let enabled = localStorage.getItem(STORAGE_KEY) === "on";
   let audioCtx = null;
   let current = null; // { stop() }
-  let serverVoiceWorks = true; // si /api/tts falla una vez, se usa la voz del navegador
+  // Sin servidor (apiBase null) se usa directo la voz del navegador; si /api/tts falla una vez, también.
+  let serverVoiceWorks = apiBase !== null;
 
   function setEnabled(value) {
     enabled = Boolean(value);

@@ -19,6 +19,7 @@ const HIDE_REPLY = "¡Va! Aquí abajo me encuentras 👋";
 const BACK_TEXT = "¡Ya volví!";
 const TOUR_MAX_STEPS = 8;
 const TOUR_PAUSE_MS = 400; // pausa al terminar de describir cada sección
+const LOCAL_THINK_MS = 600; // "pensando" mínimo cuando responde el cerebro local
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Minúsculas y sin acentos, igual que backend/src/providers/mock.js.
@@ -29,7 +30,11 @@ const HIDE_COMMAND = /\b(ocultate|escondete|vete un rato|desaparece|minimizate)\
  * Crea la asistente dentro de `container`.
  * @param {object} options
  * @param {HTMLElement} options.container
- * @param {string} [options.apiBase]      URL base de la API (por ejemplo http://localhost:3000/api)
+ * @param {string|null} [options.apiBase] URL base de la API (por ejemplo http://localhost:3000/api).
+ *   null = sin servidor: responde localReply, usa la voz del navegador y no muestra el micrófono.
+ * @param {(text: string, context: { pageElements: object[], pageSections: object[] }) =>
+ *   { text: string, emotion?: string, actions?: object[] } | Promise<object>} [options.localReply]
+ *   "cerebro local" sin IA: responde si apiBase es null o si no se puede conectar con el servidor.
  * @param {boolean} [options.chat]        muestra la barra de chat (por defecto true)
  * @param {string} [options.manifestUrl]  URL del manifest.json del avatar
  * @param {number} [options.height]       alto del avatar en px (CSS)
@@ -52,6 +57,7 @@ export function createAssistant(options = {}) {
     container,
     manifestUrl = "avatar/manifest.json",
     apiBase = "/api",
+    localReply,
     chat: withChat = true,
     audioDefault = false,
     height = Math.min(340, Math.round(window.innerHeight * 0.4)),
@@ -91,7 +97,7 @@ export function createAssistant(options = {}) {
   const chatBar = withChat
     ? createChatBar({
         onSubmit: (text) => ask(text),
-        onMic: () => toggleMic(),
+        onMic: apiBase === null ? undefined : () => toggleMic(), // sin servidor no hay /stt
         onToggleAudio: (on) => voice.setEnabled(on),
         audioOn: voice.enabled,
       })
@@ -443,6 +449,29 @@ export function createAssistant(options = {}) {
     await ask(text);
   }
 
+  /** Pide la respuesta al servidor, o al cerebro local si no hay servidor o no se puede conectar. */
+  async function getReply(text) {
+    const context = { pageElements: scanElements(), pageSections: scanSections() };
+    if (apiBase !== null) {
+      try {
+        return await chat.send(text, context);
+      } catch (error) {
+        // Solo los fallos de red: los errores que responde el servidor se muestran como siempre.
+        if (!localReply || error.message !== "network") throw error;
+      }
+    } else if (!localReply) {
+      throw Object.assign(new Error("no_server"), { friendly: "Aquí no tengo un servidor para responderte." });
+    }
+    const [reply] = await Promise.all([localReply(text, context), wait(LOCAL_THINK_MS)]);
+    return { text: reply.text, emotion: reply.emotion || "neutral", actions: reply.actions || [] };
+  }
+
+  /** Enciende o apaga la voz y actualiza el botón 🔇/🔊 de la barra. */
+  function setAudio(on) {
+    voice.setEnabled(on);
+    chatBar?.setAudio(voice.enabled);
+  }
+
   /** Envía un mensaje a la IA: piensa, responde en un globo y vuelve a idle. */
   async function ask(text) {
     if (hidden) return null;
@@ -467,7 +496,7 @@ export function createAssistant(options = {}) {
       act("think");
       let reply;
       try {
-        reply = await chat.send(text.trim(), { pageElements: scanElements(), pageSections: scanSections() });
+        reply = await getReply(text.trim());
       } catch (error) {
         thought.close();
         await say(error.friendly || "Algo salió mal. Intenta otra vez.", { emotion: "thinking" });
@@ -752,6 +781,11 @@ export function createAssistant(options = {}) {
     tour,
     stopTour,
     runActions,
+    /** true mientras responde, hace acciones o da un recorrido. */
+    get busy() {
+      return busy || runningActions;
+    },
+    setAudio,
     voice,
     get history() {
       return chat.history;

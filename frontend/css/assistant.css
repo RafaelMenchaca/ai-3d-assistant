@@ -388,6 +388,7 @@
   cursor: pointer;
   flex: none;
 }
+.aia-chatbar-icon[hidden] { display: none; }
 .aia-chatbar-icon:hover { background: rgb(124 92 255 / 0.22); }
 .aia-chatbar-icon[aria-pressed="true"] { background: #7c5cff; color: #fff; }
 .aia-chatbar-icon:disabled { opacity: 0.5; cursor: progress; }
