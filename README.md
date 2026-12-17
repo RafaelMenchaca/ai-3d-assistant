@@ -1,149 +1,151 @@
+> 🇺🇸 English · 🇲🇽 [Español](README.es.md)
+
 # AI 3D Assistant
 
-Una asistente de IA que vive en una página web. Es un personaje 2D estilo anime que **parece 3D**: está hecho con secuencias de imágenes dibujadas en `<canvas>`, se inclina con el mouse, gira con el scroll como en las páginas de producto de Apple y, si le pides "cambia el tema", camina hasta el botón, lo señala, lo toca y el botón se activa de verdad.
+An AI assistant that lives on a web page. She is a 2D anime-style character who **looks 3D**: she is made of image sequences drawn on a `<canvas>`, tilts with the mouse, turns with the scroll like Apple's product pages and, if you ask "cambia el tema" (change the theme), walks to the button, points at it, taps it and the button really gets clicked.
 
-- 💬 Conversa con IA (OpenAI por defecto, cambiable).
-- 🗯️ Responde en globos de cómic/manga, o 🔊 en voz alta con lip-sync y subtítulos.
-- 🎤 Puedes hablarle por micrófono.
-- 👆 Toca botones, señala cosas y te lleva a secciones de la página.
-- 🔁 Reutilizable: una sola llamada a `createAssistant()` y atributos `data-ai-*` en tu HTML.
+- 💬 Chats using AI (OpenAI by default, swappable).
+- 🗯️ Replies in comic/manga bubbles, or 🔊 out loud with lip-sync and subtitles.
+- 🎤 You can talk to her through the microphone.
+- 👆 Taps buttons, points at things and takes you to sections of the page.
+- 🔁 Reusable: a single call to `createAssistant()` and `data-ai-*` attributes in your HTML.
 
-Proyecto personal de portafolio. Especificación completa por fases en [docs/SPEC.md](docs/SPEC.md).
-
----
-
-## Índice
-
-1. [Instalar y correr en local](#1-instalar-y-correr-en-local)
-2. [Configurar `backend/.env`](#2-configurar-backendenv)
-3. [Usar la página demo](#3-usar-la-página-demo)
-4. [Cambiar la personalidad](#4-cambiar-la-personalidad)
-5. [Poner tu propio personaje (frames reales)](#5-poner-tu-propio-personaje-frames-reales)
-6. [Usarla en otro proyecto](#6-usarla-en-otro-proyecto)
-7. [Cambiar de proveedor de IA](#7-cambiar-de-proveedor-de-ia)
-8. [Estructura del proyecto](#8-estructura-del-proyecto)
-9. [Problemas comunes](#9-problemas-comunes)
-10. [Publicar como sitio estático (más adelante)](#10-publicar-como-sitio-estático-más-adelante)
+Personal portfolio project. Full specification, by phases, in [docs/SPEC.md](docs/SPEC.md).
 
 ---
 
-## 1. Instalar y correr en local
+## Contents
 
-Requisitos: **Node.js 20 o superior** (`node -v`) y Git. Funciona en Windows, macOS y Linux.
+1. [Install and run locally](#1-install-and-run-locally)
+2. [Configure `backend/.env`](#2-configure-backendenv)
+3. [Use the demo page](#3-use-the-demo-page)
+4. [Change the personality](#4-change-the-personality)
+5. [Add your own character (real frames)](#5-add-your-own-character-real-frames)
+6. [Use it in another project](#6-use-it-in-another-project)
+7. [Switch AI provider](#7-switch-ai-provider)
+8. [Project structure](#8-project-structure)
+9. [Common problems](#9-common-problems)
+10. [Publish as a static site (later)](#10-publish-as-a-static-site-later)
+
+---
+
+## 1. Install and run locally
+
+Requirements: **Node.js 20 or higher** (`node -v`) and Git. Works on Windows, macOS and Linux.
 
 ```bash
 git clone https://github.com/RafaelMenchaca/ai-3d-assistant.git
 cd ai-3d-assistant
-npm install                                  # instala backend y frontend (npm workspaces)
-cp backend/.env.example backend/.env         # Git Bash, macOS o Linux
-# copy backend\.env.example backend\.env     # PowerShell o cmd
-npm run dev                                  # backend :3000 y frontend :5173
+npm install                                  # installs backend and frontend (npm workspaces)
+cp backend/.env.example backend/.env         # Git Bash, macOS or Linux
+# copy backend\.env.example backend\.env     # PowerShell or cmd
+npm run dev                                  # backend :3000 and frontend :5173
 ```
 
-Abre **http://localhost:5173**. En la cabecera debe decir "API: conectada".
+Open **http://localhost:5173**. The header should say "API: conectada" (API: connected).
 
-| Comando | Qué hace |
+| Command | What it does |
 | --- | --- |
-| `npm run dev` | Arranca backend y frontend juntos (Ctrl+C detiene los dos). |
-| `npm run dev:backend` | Solo la API en http://localhost:3000. |
-| `npm run dev:frontend` | Solo los archivos estáticos en http://localhost:5173. |
-| `npm run check-frames` | Revisa las imágenes del avatar contra el manifest. |
+| `npm run dev` | Starts backend and frontend together (Ctrl+C stops both). |
+| `npm run dev:backend` | Only the API at http://localhost:3000. |
+| `npm run dev:frontend` | Only the static files at http://localhost:5173. |
+| `npm run check-frames` | Checks the avatar images against the manifest. |
 
-El frontend también se puede servir con **Live Server** de VS Code: cualquier `localhost` está permitido en CORS.
+You can also serve the frontend with VS Code's **Live Server**: any `localhost` is allowed in CORS.
 
-## 2. Configurar `backend/.env`
+## 2. Configure `backend/.env`
 
-La clave de IA vive **solo** en `backend/.env`; nunca llega al navegador y ese archivo no se sube a git.
+The AI key lives **only** in `backend/.env`; it never reaches the browser, and that file is not pushed to git.
 
-| Variable | Para qué | Por defecto |
+| Variable | What it's for | Default |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | Tu clave de OpenAI. | (vacía) |
-| `AI_PROVIDER` | `openai` para la IA real; `mock` para respuestas de prueba sin clave ni costo. | `openai` |
-| `CHAT_MODEL` | Modelo de chat (Responses API, con function calling). | `gpt-6-luna` |
-| `CHAT_REASONING` | `none` (más rápido), `low`, `medium`. | `none` |
-| `CHAT_MAX_TOKENS` | Tope de tokens por respuesta. | `300` |
-| `TTS_MODEL` | Voz. `none` = usar siempre la voz gratis del navegador. | `gpt-4o-mini-tts` |
-| `TTS_VOICE` | Voz de OpenAI: `marin`, `cedar`, `coral`, `nova`, `shimmer`… | `marin` |
-| `TTS_INSTRUCTIONS` | Estilo de la voz (opcional). | voz alegre de anime |
-| `STT_MODEL` | Micrófono (voz a texto). | `gpt-transcribe` |
-| `RATE_LIMIT_PER_MINUTE` | Mensajes por minuto por IP. | `20` |
-| `PORT` | Puerto del backend. | `3000` |
-| `CORS_ORIGINS` | Dominios extra permitidos (para cuando se despliegue). | (vacía) |
+| `OPENAI_API_KEY` | Your OpenAI key. | (empty) |
+| `AI_PROVIDER` | `openai` for real AI; `mock` for test replies with no key and no cost. | `openai` |
+| `CHAT_MODEL` | Chat model (Responses API, with function calling). | `gpt-6-luna` |
+| `CHAT_REASONING` | `none` (fastest), `low`, `medium`. | `none` |
+| `CHAT_MAX_TOKENS` | Token limit per reply. | `300` |
+| `TTS_MODEL` | Voice. `none` = always use the free browser voice. | `gpt-4o-mini-tts` |
+| `TTS_VOICE` | OpenAI voice: `marin`, `cedar`, `coral`, `nova`, `shimmer`… | `marin` |
+| `TTS_INSTRUCTIONS` | Voice style (optional). | cheerful anime voice |
+| `STT_MODEL` | Microphone (speech to text). | `gpt-transcribe` |
+| `RATE_LIMIT_PER_MINUTE` | Messages per minute per IP. | `20` |
+| `PORT` | Backend port. | `3000` |
+| `CORS_ORIGINS` | Extra allowed domains (for when you deploy). | (empty) |
 
-**Después de editar `.env`, reinicia `npm run dev`**: el modo `--watch` recarga el código, no el `.env`.
+**After editing `.env`, restart `npm run dev`**: `--watch` mode reloads the code, not the `.env`.
 
-> ⚠️ OpenAI apaga `gpt-4o-mini-tts` el **6 de enero de 2027**. Cuando pase, la asistente usa sola la voz del navegador; para recuperar la voz de OpenAI habrá que migrar `speak()` a la Realtime API (ver [sección 7](#7-cambiar-de-proveedor-de-ia)).
+> ⚠️ OpenAI shuts down `gpt-4o-mini-tts` on **January 6, 2027**. When that happens, the assistant switches to the browser voice on her own; to get the OpenAI voice back, `speak()` will have to be migrated to the Realtime API (see [section 7](#7-switch-ai-provider)).
 
-## 3. Usar la página demo
+## 3. Use the demo page
 
-La demo (`frontend/index.html`) es una landing de portafolio que presenta a Aiko. Secciones: Inicio, Qué sabe hacer, 360°, Pruébala, Cómo funciona, Proyectos, Sobre mí y Habilidades. Los textos de ejemplo que debes cambiar por los tuyos están marcados con `TODO` en el HTML.
+The demo (`frontend/index.html`) is a portfolio landing page that introduces Aiko. Sections: Inicio (Home), Qué sabe hacer (What she can do), 360°, Pruébala (Try her), Cómo funciona (How it works), Proyectos (Projects), Sobre mí (About me) and Habilidades (Skills). The sample texts you should replace with your own are marked with `TODO` in the HTML.
 
-- **"Dame un tour":** recorre las secciones y las explica, sin IA.
-- **"Pruébalo":** cada tarjeta de "Qué sabe hacer" muestra esa función en vivo. Corre una a la vez: mientras Aiko está ocupada, los demás clicks se ignoran.
-- **Frases sugeridas:** en "Pruébala", cada una se manda como si la hubieras escrito.
-- **Sin servidor:** si no hay backend, Aiko responde con frases programadas (`frontend/js/demo/local-brain.js`), habla con la voz del navegador y la cabecera dice "Modo demo". Para probarlo en local: http://localhost:5173/?offline (ahí tampoco aparece el micrófono).
+- **"Dame un tour" (Give me a tour):** goes through the sections and explains them, without AI.
+- **"Pruébalo" (Try it):** each card in "Qué sabe hacer" shows that feature live. They run one at a time: while Aiko is busy, other clicks are ignored.
+- **Suggested phrases:** in "Pruébala", each one is sent as if you had typed it.
+- **Without a server:** if there is no backend, Aiko replies with scripted phrases (`frontend/js/demo/local-brain.js`), speaks with the browser voice and the header says "Modo demo" (Demo mode). To try it locally: http://localhost:5173/?offline (the microphone doesn't appear there either).
 
-Lo que puedes hacer con ella:
+What you can do with her:
 
-- **Chat:** escribe abajo. La asistente piensa (nube con puntitos), responde en un globo con efecto máquina de escribir y vuelve a reposo. Las sorpresas salen en globo de grito.
-- **Voz:** el botón 🔇/🔊 activa la voz (apagada por defecto, se recuerda). Con voz: habla, mueve la boca según el volumen y muestra subtítulos. Si la voz de OpenAI falla, usa la del navegador; si tampoco hay, vuelve a los globos.
-- **Micrófono:** click en 🎤 para hablar, otro click para enviar.
-- **Acciones:** "cambia el tema", "muestra la sorpresa", "abre contacto", "señala el botón de sorpresa", "llévame a proyectos". Si pides algo que no existe, te lo dice sin hacer nada.
-- **Giro 360°:** baja hasta la sección 360°; la asistente va al escenario, crece y gira con el scroll.
-- **Depuración:** http://localhost:5173/?debug muestra un panel para reproducir cada animación, girarla, moverla o hacer que toque cualquier punto. En la consola queda `assistant` (`assistant.say("Hola", { emotion: "happy" })`).
+- **Chat:** type at the bottom. The assistant thinks (cloud with dots), replies in a bubble with a typewriter effect and goes back to idle. Surprises come out in a shout bubble.
+- **Voice:** the 🔇/🔊 button turns the voice on (off by default, remembered). With voice on, she speaks, moves her mouth with the volume and shows subtitles. If the OpenAI voice fails, she uses the browser's; if there is none either, she goes back to bubbles.
+- **Microphone:** click 🎤 to talk, click again to send.
+- **Actions:** "cambia el tema" (change the theme), "muestra la sorpresa" (show the surprise), "abre contacto" (open contact), "señala el botón de sorpresa" (point at the surprise button), "llévame a proyectos" (take me to projects). If you ask for something that doesn't exist, she tells you and does nothing.
+- **360° turn:** scroll down to the 360° section; the assistant goes to the stage, grows and turns with the scroll.
+- **Debugging:** http://localhost:5173/?debug shows a panel to play each animation, turn her, move her or make her tap any point. `assistant` is available in the console (`assistant.say("Hola", { emotion: "happy" })`).
 
-## 4. Cambiar la personalidad
+## 4. Change the personality
 
-Edita **`backend/src/persona.js`**: nombre (`Aiko`), tono, idioma y largo de las respuestas. Mantén las respuestas cortas (2 o 3 frases) porque salen en globos. Reinicia el backend si no se recarga solo.
+Edit **`backend/src/persona.js`**: name (`Aiko`), tone, language and reply length. Keep replies short (2 or 3 sentences) because they appear in bubbles. Restart the backend if it doesn't reload on its own.
 
-Emociones que la IA puede devolver: `neutral`, `happy` (celebra al terminar), `thinking`, `surprised` (globo de grito).
+Emotions the AI can return: `neutral`, `happy` (celebrates when done), `thinking`, `surprised` (shout bubble).
 
-## 5. Poner tu propio personaje (frames reales)
+## 5. Add your own character (real frames)
 
-Mientras no haya imágenes, la página dibuja un personaje placeholder. Para usar el tuyo:
+While there are no images, the page draws a placeholder character. To use your own:
 
-1. Copia los frames en `frontend/avatar/frames/<animación>/<animación>_<NNNN>.webp`, numerados desde `0001`:
+1. Copy the frames to `frontend/avatar/frames/<animation>/<animation>_<NNNN>.webp`, numbered from `0001`:
 
    ```
    frontend/avatar/frames/
-     idle/idle_0001.webp … idle_0024.webp     respira, parpadea (loop)
-     think/think_0001.webp … _0016            mano en la barbilla (loop)
-     talk/talk_0001.webp … _0016              habla (loop)
-     wave/wave_0001.webp … _0020              saludo (una vez)
-     point/point_0001.webp … _0016            señala a la derecha; el último frame se mantiene
-     tap/tap_0001.webp … _0010                toca con el dedo (una vez)
-     happy/happy_0001.webp … _0016            celebra (una vez)
-     turn/turn_0001.webp … _0060              giro de 360° (con el scroll)
+     idle/idle_0001.webp … idle_0024.webp     breathes, blinks (loop)
+     think/think_0001.webp … _0016            hand on chin (loop)
+     talk/talk_0001.webp … _0016              talks (loop)
+     wave/wave_0001.webp … _0020              greeting (once)
+     point/point_0001.webp … _0016            points right; the last frame is held
+     tap/tap_0001.webp … _0010                taps with her finger (once)
+     happy/happy_0001.webp … _0016            celebrates (once)
+     turn/turn_0001.webp … _0060              360° turn (with the scroll)
    ```
 
-2. Todas de **768 x 1024 px**, fondo transparente, personaje con los pies centrados abajo y en el mismo punto en todas.
-3. Ajusta **`frontend/avatar/manifest.json`** si hace falta:
-   - `"frames"`: cuántas imágenes tiene cada animación.
-   - `"format"`: `"webp"` o `"png"`.
-   - `"fps"`: velocidad (global o por animación).
-   - `"handAnchor"`: posición en píxeles de la punta del dedo en el **último frame de `point`**. Es lo que hace que el dedo caiga justo sobre el botón.
-   - `"contactFrame"` en `tap`: frame (desde 0) en el que el dedo toca y se hace el click real.
-4. Corre `npm run check-frames`: te dice qué falta, qué sobra o qué tiene otro tamaño.
+2. All of them **768 x 1024 px**, transparent background, with the character's feet centered at the bottom and at the same point in every image.
+3. Adjust **`frontend/avatar/manifest.json`** if needed:
+   - `"frames"`: how many images each animation has.
+   - `"format"`: `"webp"` or `"png"`.
+   - `"fps"`: speed (global or per animation).
+   - `"handAnchor"`: position in pixels of the fingertip in the **last frame of `point`**. This is what makes the finger land right on the button.
+   - `"contactFrame"` in `tap`: frame (from 0) where the finger touches and the real click happens.
+4. Run `npm run check-frames`: it tells you what is missing, what is extra and what has a different size.
 
-Puedes agregar una animación a la vez; las demás siguen con placeholder. Para señalar a la izquierda no hace falta arte extra: el canvas se voltea.
+You can add one animation at a time; the rest keep using the placeholder. Pointing left needs no extra art: the canvas is flipped.
 
-## 6. Usarla en otro proyecto
+## 6. Use it in another project
 
-Copia estas carpetas a tu proyecto:
+Copy these folders to your project:
 
-| Copia | Qué es |
+| Copy | What it is |
 | --- | --- |
-| `frontend/js/assistant/` | El código de la asistente (módulos ES, sin build). |
-| `frontend/css/assistant.css` | Sus estilos (todo con prefijo `aia-`). |
-| `frontend/avatar/` | `manifest.json` y tus frames. |
-| `backend/` | La API (proxy hacia la IA). Corre con `npm install` y `npm run dev` dentro de esa carpeta. |
+| `frontend/js/assistant/` | The assistant's code (ES modules, no build). |
+| `frontend/css/assistant.css` | Her styles (everything prefixed with `aia-`). |
+| `frontend/avatar/` | `manifest.json` and your frames. |
+| `backend/` | The API (proxy to the AI). Run it with `npm install` and `npm run dev` inside that folder. |
 
-En tu HTML:
+In your HTML:
 
 ```html
 <link rel="stylesheet" href="css/assistant.css" />
 
-<!-- Marca lo que la asistente puede tocar -->
+<!-- Mark what the assistant can tap -->
 <button data-ai-id="contact" data-ai-label="Botón de contacto">Contacto</button>
 <section id="projects" data-ai-id="projects" data-ai-label="Sección de proyectos">…</section>
 
@@ -160,31 +162,31 @@ En tu HTML:
 </script>
 ```
 
-Hay un ejemplo completo y mínimo en [frontend/examples/minimal.html](frontend/examples/minimal.html) (con `npm run dev`: http://localhost:5173/examples/minimal.html).
+There is a complete, minimal example in [frontend/examples/minimal.html](frontend/examples/minimal.html) (with `npm run dev`: http://localhost:5173/examples/minimal.html).
 
-### Opciones de `createAssistant`
+### `createAssistant` options
 
-| Opción | Tipo | Por defecto | Para qué |
+| Option | Type | Default | What it's for |
 | --- | --- | --- | --- |
-| `container` | elemento | **obligatoria** | Dónde se monta el avatar. |
-| `manifestUrl` | string | `"avatar/manifest.json"` | Manifest de los frames. |
-| `apiBase` | string / `null` | `"/api"` | URL de la API. `null`: sin servidor (responde `localReply`, voz del navegador y sin micrófono). |
-| `localReply` | función | — | "Cerebro local" sin IA: responde si `apiBase` es `null` o si no se puede conectar con el servidor (ver abajo). |
-| `height` | número | 40% del alto, máx. 340 | Alto del avatar en px. |
-| `chat` | boolean | `true` | Muestra la barra de chat. |
-| `audioDefault` | boolean | `false` | Voz encendida la primera vez. |
-| `greet` / `greeting` | boolean / string | `true` / "¡Hola! …" | Saludo al cargar. |
-| `scrollSection` | elemento | — | Sección alta donde gira con el scroll (necesita un hijo `[data-aia-stage]` dentro de un contenedor `position: sticky`). |
-| `onScrollProgress` | función | — | Recibe el progreso 0..1 del giro. |
-| `draggable` | boolean | `true` | Se puede arrastrar (ver abajo). |
-| `hideable` | boolean | `true` | Se puede ocultar con el botón "–" o con "ocúltate" (ver abajo). |
-| `launcher` | boolean / elemento | `true` | Burbuja para volver a mostrarla. `false`: sin burbuja; un elemento: tu propio botón. |
-| `onHiddenChange` | función | — | Recibe `true`/`false` al terminar de ocultarse o mostrarse. |
-| `debug` | boolean | `false` | Panel de depuración. |
+| `container` | element | **required** | Where the avatar is mounted. |
+| `manifestUrl` | string | `"avatar/manifest.json"` | Frames manifest. |
+| `apiBase` | string / `null` | `"/api"` | API URL. `null`: no server (`localReply` answers, browser voice and no microphone). |
+| `localReply` | function | — | "Local brain" without AI: replies if `apiBase` is `null` or if the server can't be reached (see below). |
+| `height` | number | 40% of the height, max. 340 | Avatar height in px. |
+| `chat` | boolean | `true` | Shows the chat bar. |
+| `audioDefault` | boolean | `false` | Voice on the first time. |
+| `greet` / `greeting` | boolean / string | `true` / "¡Hola! …" | Greeting on load. |
+| `scrollSection` | element | — | Tall section where she turns with the scroll (needs a `[data-aia-stage]` child inside a `position: sticky` container). |
+| `onScrollProgress` | function | — | Receives the turn's 0..1 progress. |
+| `draggable` | boolean | `true` | Can be dragged (see below). |
+| `hideable` | boolean | `true` | Can be hidden with the "–" button or with "ocúltate" (hide yourself) (see below). |
+| `launcher` | boolean / element | `true` | Bubble to show her again. `false`: no bubble; an element: your own button. |
+| `onHiddenChange` | function | — | Receives `true`/`false` when she finishes hiding or showing. |
+| `debug` | boolean | `false` | Debug panel. |
 
-### Responder sin servidor (`localReply`)
+### Reply without a server (`localReply`)
 
-`localReply(text, { pageElements, pageSections })` devuelve lo mismo que `/api/chat`, `{ text, emotion, actions }`, o una promesa. Las acciones se validan en el navegador igual que las de la IA.
+`localReply(text, { pageElements, pageSections })` returns the same as `/api/chat`, `{ text, emotion, actions }`, or a promise. The actions are validated in the browser just like the AI's.
 
 ```js
 createAssistant({
@@ -197,77 +199,77 @@ createAssistant({
 });
 ```
 
-Si hay `apiBase`, solo se usa cuando falla la conexión; los errores que responde el servidor (clave inválida, límite de mensajes…) se muestran como siempre. Hay un ejemplo completo en [frontend/js/demo/local-brain.js](frontend/js/demo/local-brain.js).
+If there is an `apiBase`, it is only used when the connection fails; errors returned by the server (invalid key, message limit…) are shown as usual. There is a complete example in [frontend/js/demo/local-brain.js](frontend/js/demo/local-brain.js).
 
-### Mover a la asistente
+### Move the assistant
 
-- **Arrastrar:** agárrala del cuerpo con el mouse o el dedo y suéltala donde quieras. Ese lugar pasa a ser su "casa": después de ir a tocar un botón regresa ahí, y se recuerda al recargar (`localStorage` `"aia-home"`).
-- **Volver a la esquina:** doble click (o doble tap) sobre ella.
-- **Teclado:** con Tab llegas a ella; las flechas la mueven 24 px (con Shift, 72 px) y la tecla Inicio la regresa a la esquina. Escape cancela un arrastre.
-- No se puede agarrar mientras hace acciones en la página ni durante la sección de scroll.
-- Siempre queda completa en pantalla y encima de la barra de chat.
-- Para desactivarlo: `createAssistant({ ..., draggable: false })`.
+- **Drag:** grab her by the body with the mouse or your finger and drop her wherever you like. That spot becomes her "home": after going to tap a button she returns there, and it is remembered on reload (`localStorage` `"aia-home"`).
+- **Back to the corner:** double click (or double tap) on her.
+- **Keyboard:** reach her with Tab; the arrow keys move her 24 px (72 px with Shift) and the Home key sends her back to the corner. Escape cancels a drag.
+- She can't be grabbed while she is performing actions on the page or during the scroll section.
+- She always stays fully on screen and above the chat bar.
+- To turn it off: `createAssistant({ ..., draggable: false })`.
 
-### Ocultar a la asistente
+### Hide the assistant
 
-- **Botón "–":** aparece arriba a la derecha de su cuerpo al pasar el mouse (o con Tab); en pantallas táctiles se ve siempre, más tenue.
-- **Por chat o voz:** "ocúltate", "escóndete", "vete un rato", "desaparece" o "minimízate". Se resuelve en el navegador: no llama a la IA.
-- Se despide, se desvanece y deja una **burbuja** con su carita en la esquina inferior derecha. Al tocarla vuelve a su última casa y dice "¡Ya volví!".
-- Mientras está oculta no dibuja nada, calla la voz y apaga el micrófono; la barra de chat también se oculta.
-- Se recuerda al recargar (`localStorage` `"aia-hidden"`).
-- **Tu propio botón:** pásalo en `launcher`; se le pone `hidden` mientras ella está visible.
+- **"–" button:** appears at the top right of her body on hover (or with Tab); on touch screens it is always visible, but fainter.
+- **By chat or voice:** "ocúltate", "escóndete", "vete un rato", "desaparece" or "minimízate" (different ways to say "hide" or "go away for a while"). It is handled in the browser: it doesn't call the AI.
+- She says goodbye, fades out and leaves a **bubble** with her little face in the bottom right corner. Tap it and she comes back to her last home and says "¡Ya volví!" (I'm back!).
+- While hidden she draws nothing, silences the voice and turns off the microphone; the chat bar is hidden too.
+- It is remembered on reload (`localStorage` `"aia-hidden"`).
+- **Your own button:** pass it in `launcher`; it gets `hidden` while she is visible.
 
   ```js
   createAssistant({ ..., launcher: document.querySelector("#mi-boton") });
-  // o sin botón y lo controlas tú:
+  // or with no button, and you control it yourself:
   createAssistant({ ..., launcher: false });
   ```
 
-- Para desactivarlo: `hideable: false` (sin botón, sin comando y sin burbuja).
+- To turn it off: `hideable: false` (no button, no command and no bubble).
 
-### Explicar la página (recorrido)
+### Explain the page (tour)
 
-Pregúntale "¿qué hay aquí?", "explícame la página" o "dame un tour". Recorre las secciones de arriba a abajo: hace scroll, camina hacia cada una, la señala, la resalta y la describe en un globo (o con voz si el audio está activo). Al final regresa a su casa.
+Ask her "¿qué hay aquí?" (what's here?), "explícame la página" (explain the page to me) or "dame un tour" (give me a tour). She goes through the sections from top to bottom: she scrolls, walks to each one, points at it, highlights it and describes it in a bubble (or with voice if audio is on). At the end she goes back home.
 
-Marca las secciones con `data-aiko` (la descripción que usará):
+Mark the sections with `data-aiko` (the description she will use):
 
 ```html
 <section id="about" data-aiko="Quién soy y qué me gusta hacer.">
   <h2>Sobre mí</h2>
 </section>
 <div data-aiko="Precios y planes" data-aiko-title="Planes">…</div>
-<section data-aiko-skip>…esta no entra al recorrido…</section>
+<section data-aiko-skip>…this one is left out of the tour…</section>
 ```
 
-- **Título:** `data-aiko-title`, si no el primer `h1`–`h3` de adentro, si no `aria-label`, si no el `id`.
-- **Respaldo:** los `<section>` sin `data-aiko` también cuentan si tienen título ("Aquí está {título}.").
-- No cuentan las secciones ocultas, las que tienen `data-aiko-skip` ni las que están dentro de otra sección marcada. Máximo 10.
-- **Cancelar:** Escape, ocultarla con el "–" (termina el paso actual y regresa) o `assistant.stopTour()`.
-- **No es scraping:** solo lee el DOM de esta misma página y manda a la IA una lista corta (id, título, descripción, posición). Nunca manda el HTML.
-- **Sin IA (cero tokens):** `assistant.tour()` usa las descripciones tal cual, sin llamar a `/api/chat`.
+- **Title:** `data-aiko-title`, otherwise the first `h1`–`h3` inside, otherwise `aria-label`, otherwise the `id`.
+- **Fallback:** `<section>`s without `data-aiko` also count if they have a title ("Aquí está {título}.", meaning "Here is {title}.").
+- Hidden sections, those with `data-aiko-skip` and those inside another marked section don't count. Maximum 10.
+- **Cancel:** Escape, hiding her with the "–" (she finishes the current step and goes back) or `assistant.stopTour()`.
+- **It isn't scraping:** she only reads this page's own DOM and sends the AI a short list (id, title, description, position). She never sends the HTML.
+- **Without AI (zero tokens):** `assistant.tour()` uses the descriptions as they are, without calling `/api/chat`.
 
-### Métodos
+### Methods
 
 ```js
-await assistant.ready;                              // avatar cargado
-assistant.say("Hola", { emotion: "happy" });        // decir algo (globo o voz)
-await assistant.ask("¿qué puedes hacer?");          // preguntar a la IA
+await assistant.ready;                              // avatar loaded
+assistant.say("Hola", { emotion: "happy" });        // say something (bubble or voice)
+await assistant.ask("¿qué puedes hacer?");          // ask the AI
 assistant.runActions([{ name: "click_element", args: { id: "contact" } }]);
-assistant.play("wave");                             // reproducir una animación
-assistant.setAudio(true);                           // activar la voz y actualizar el botón 🔇/🔊
-assistant.busy;                                     // true si responde, hace acciones o da un recorrido
-assistant.setHome(200, 500);                        // nueva "casa" (pies en x, y de la ventana)
-assistant.resetHome();                              // olvidar la casa y volver a la esquina
-await assistant.hide();                             // ocultarla (resuelve al terminar la animación)
-await assistant.show();                             // mostrarla otra vez
-await assistant.toggle();                           // ocultar o mostrar
-assistant.hidden;                                   // true si está oculta
-await assistant.tour();                             // recorrido por las secciones, sin IA
-assistant.stopTour();                               // cortar el recorrido y regresar a casa
-assistant.destroy();                                // quitar todo de la página
+assistant.play("wave");                             // play an animation
+assistant.setAudio(true);                           // turn the voice on and update the 🔇/🔊 button
+assistant.busy;                                     // true if replying, performing actions or giving a tour
+assistant.setHome(200, 500);                        // new "home" (feet at x, y in the window)
+assistant.resetHome();                              // forget the home and go back to the corner
+await assistant.hide();                             // hide her (resolves when the animation ends)
+await assistant.show();                             // show her again
+await assistant.toggle();                           // hide or show
+assistant.hidden;                                   // true if hidden
+await assistant.tour();                             // tour of the sections, without AI
+assistant.stopTour();                               // cut off the tour and go back home
+assistant.destroy();                                // remove everything from the page
 ```
 
-Para la sección de giro con scroll:
+For the scroll turn section:
 
 ```html
 <section id="scroll-story" style="height: 300vh">
@@ -277,133 +279,133 @@ Para la sección de giro con scroll:
 </section>
 ```
 
-## 7. Cambiar de proveedor de IA
+## 7. Switch AI provider
 
-El frontend no sabe qué IA se usa: solo habla con `/api/chat`, `/api/tts` y `/api/stt`, y la respuesta siempre es `{ text, emotion, actions }`.
+The frontend doesn't know which AI is used: it only talks to `/api/chat`, `/api/tts` and `/api/stt`, and the reply is always `{ text, emotion, actions }`.
 
-El cuerpo de `/api/chat` es `{ messages, pageElements, pageSections }`: `pageSections` es la lista corta de secciones (`id`, `title`, `description`, `top` en %, `visible`). Cuando la IA llama `tour_page`, el servidor responde acciones `{ name: "tour_section", args: { id, text } }` (máximo 8), que el navegador ejecuta una por una.
+The body of `/api/chat` is `{ messages, pageElements, pageSections }`: `pageSections` is the short list of sections (`id`, `title`, `description`, `top` in %, `visible`). When the AI calls `tour_page`, the server responds with `{ name: "tour_section", args: { id, text } }` actions (maximum 8), which the browser runs one by one.
 
-Para agregar otro proveedor (Anthropic, Gemini, un modelo local…):
+To add another provider (Anthropic, Gemini, a local model…):
 
-1. Crea `backend/src/providers/<nombre>.js` con tres funciones:
+1. Create `backend/src/providers/<name>.js` with three functions:
 
    ```js
-   // Devuelve { text, emotion, calls: [{ name, args }] }
+   // Returns { text, emotion, calls: [{ name, args }] }
    export async function chat({ system, messages, tools, elements }) { … }
-   // Devuelve { audio: Buffer, contentType }
+   // Returns { audio: Buffer, contentType }
    export async function speak({ text }) { … }
-   // Devuelve { text }
+   // Returns { text }
    export async function transcribe({ audio, contentType }) { … }
    ```
 
-   Si tu proveedor no tiene voz o micrófono, lanza un error con `code: "not_implemented"`: el navegador usa su propia voz o te lo explica en un globo.
-2. Regístralo en `backend/src/providers/index.js`.
-3. Pon `AI_PROVIDER=<nombre>` en `backend/.env`.
+   If your provider has no voice or microphone, throw an error with `code: "not_implemented"`: the browser uses its own voice or explains it to you in a bubble.
+2. Register it in `backend/src/providers/index.js`.
+3. Set `AI_PROVIDER=<name>` in `backend/.env`.
 
-`backend/src/providers/mock.js` es un ejemplo sencillo de proveedor (respuestas fijas y acciones por palabras clave). Las herramientas que la IA puede pedir están en `backend/src/tools.js`.
+`backend/src/providers/mock.js` is a simple example of a provider (fixed replies and keyword actions). The tools the AI can ask for are in `backend/src/tools.js`.
 
-## 8. Estructura del proyecto
+## 8. Project structure
 
 ```
 ai-3d-assistant/
-  package.json               workspaces y scripts (npm run dev, check-frames)
-  scripts/dev.js             arranca backend y frontend; avisa si faltan dependencias
-  scripts/check-frames.js    revisa los frames del avatar
-  docs/SPEC.md               especificación por fases
-  backend/                   API en Node.js + Express
-    src/index.js             CORS, rutas /api, rate limit y errores amables
+  package.json               workspaces and scripts (npm run dev, check-frames)
+  scripts/dev.js             starts backend and frontend; warns if dependencies are missing
+  scripts/check-frames.js    checks the avatar frames
+  docs/SPEC.md               specification by phases
+  backend/                   Node.js + Express API
+    src/index.js             CORS, /api routes, rate limit and friendly errors
     src/routes/chat.js       POST /api/chat
-    src/routes/voice.js      POST /api/tts y POST /api/stt
-    src/persona.js           personalidad (system prompt)
-    src/tools.js             acciones para function calling
+    src/routes/voice.js      POST /api/tts and POST /api/stt
+    src/persona.js           personality (system prompt)
+    src/tools.js             actions for function calling
     src/providers/           openai.js, mock.js, index.js
     .env.example
-  frontend/                  HTML + CSS + JS puro, sin build
-    index.html               página demo (landing)
-    favicon.svg              ícono de la pestaña
-    .nojekyll                para que GitHub Pages sirva los archivos tal cual
-    examples/minimal.html    ejemplo mínimo para otro proyecto
-    css/demo.css             estilos de la demo
-    css/assistant.css        estilos de la asistente (prefijo aia-)
-    js/main.js               arranca la asistente y los botones de la landing
-    js/config.js             decide la URL de la API (o null: sin servidor)
-    js/demo/local-brain.js   respuestas sin servidor ni IA
+  frontend/                  plain HTML + CSS + JS, no build
+    index.html               demo page (landing)
+    favicon.svg              tab icon
+    .nojekyll                so GitHub Pages serves the files as they are
+    examples/minimal.html    minimal example for another project
+    css/demo.css             demo styles
+    css/assistant.css        assistant styles (aia- prefix)
+    js/main.js               starts the assistant and the landing's buttons
+    js/config.js             decides the API URL (or null: no server)
+    js/demo/local-brain.js   replies without a server or AI
     js/assistant/
-      index.js               createAssistant (API pública)
-      avatar.js              reproductor de frames y máquina de estados
-      frames.js              carga del manifest y de los frames
-      placeholder.js         personaje dibujado mientras no hay frames
-      depth.js               inclinación, sombra, escala y parallax
-      drag.js                arrastrarla con mouse, dedo o teclado
-      scroll.js              giro ligado al scroll
-      sections.js            secciones data-aiko para el recorrido
-      chat.js                cliente de /api/chat e historial
-      bubbles.js             globos de cómic
-      ui.js                  barra de chat, voz y micrófono
-      actions.js             elementos data-ai-* y cola de acciones
-      pointer.js             ir, señalar y tocar elementos
-      voice.js               voz, lip-sync y micrófono
-      debug.js               panel ?debug
+      index.js               createAssistant (public API)
+      avatar.js              frame player and state machine
+      frames.js              loads the manifest and the frames
+      placeholder.js         character drawn while there are no frames
+      depth.js               tilt, shadow, scale and parallax
+      drag.js                drag her with mouse, finger or keyboard
+      scroll.js              turn tied to the scroll
+      sections.js            data-aiko sections for the tour
+      chat.js                /api/chat client and history
+      bubbles.js             comic bubbles
+      ui.js                  chat bar, voice and microphone
+      actions.js             data-ai-* elements and action queue
+      pointer.js             go to, point at and tap elements
+      voice.js               voice, lip-sync and microphone
+      debug.js               ?debug panel
     avatar/manifest.json
     avatar/frames/
-    dev-server.js            servidor estático local sin dependencias
+    dev-server.js            local static server with no dependencies
 ```
 
-Rendimiento: el canvas solo se redibuja cuando cambia el frame; los frames reales se decodifican al tamaño de pantalla (no a 768 x 1024) y se cargan primero `idle` y `wave`, el resto cuando el navegador está libre (`turn` solo si hay sección de scroll). Con `prefers-reduced-motion` se desactivan la inclinación, el parallax, los desplazamientos animados y la máquina de escribir.
+Performance: the canvas is only redrawn when the frame changes; real frames are decoded at their on-screen size (not at 768 x 1024). `idle` and `wave` load first and the rest when the browser is idle (`turn` only if there is a scroll section). With `prefers-reduced-motion`, the tilt, the parallax, the animated movement and the typewriter effect are turned off.
 
-## 9. Problemas comunes
+## 9. Common problems
 
-| Síntoma | Solución |
+| Symptom | Solution |
 | --- | --- |
-| "Modo demo (servidor apagado)" o `ERR_CONNECTION_REFUSED` | El backend no está corriendo; Aiko responde con frases programadas. Revisa la terminal de `npm run dev`. |
-| `Cannot find package 'openai'` o "Faltan dependencias" | Corre `npm install` en la raíz (después de cada `git pull` que agregue paquetes). |
-| `EADDRINUSE` en 3000 o 5173 | Ya tienes otro `npm run dev` abierto. Ciérralo o usa esa ventana. |
-| "Todavía no tengo mi clave de IA" | Pon `OPENAI_API_KEY` en `backend/.env` y reinicia. |
-| "Mi clave de IA no funciona" | La clave es inválida o fue revocada. |
-| La voz suena robótica | Estás usando la voz del navegador: revisa `TTS_MODEL` y tu clave. |
-| El micrófono no funciona | Da permiso en el candado de la barra de direcciones. Funciona en `localhost` o HTTPS. |
-| No aparece la asistente | Está oculta: toca la burbuja de la esquina, o borra `aia-hidden` del `localStorage`. |
-| No explica una sección | Revisa que tenga `data-aiko` (o sea un `<section>` con título), que no tenga `data-aiko-skip` y que no esté oculta. |
-| 404 de frames en la consola | Normal mientras no haya frames reales: se usa el placeholder. |
+| "Modo demo (servidor apagado)" (Demo mode, server off) or `ERR_CONNECTION_REFUSED` | The backend isn't running; Aiko replies with scripted phrases. Check the `npm run dev` terminal. |
+| `Cannot find package 'openai'` or "Missing dependencies" | Run `npm install` in the root (after every `git pull` that adds packages). |
+| `EADDRINUSE` on 3000 or 5173 | You already have another `npm run dev` open. Close it or use that window. |
+| "Todavía no tengo mi clave de IA" (I don't have my AI key yet) | Set `OPENAI_API_KEY` in `backend/.env` and restart. |
+| "Mi clave de IA no funciona" (My AI key doesn't work) | The key is invalid or was revoked. |
+| The voice sounds robotic | You are using the browser voice: check `TTS_MODEL` and your key. |
+| The microphone doesn't work | Allow it from the padlock in the address bar. It works on `localhost` or HTTPS. |
+| The assistant doesn't appear | She is hidden: tap the bubble in the corner, or delete `aia-hidden` from `localStorage`. |
+| She doesn't explain a section | Check that it has `data-aiko` (or is a `<section>` with a title), doesn't have `data-aiko-skip` and isn't hidden. |
+| Frame 404s in the console | Normal while there are no real frames: the placeholder is used. |
 
-## 10. Publicar como sitio estático (más adelante)
+## 10. Publish as a static site (later)
 
-**Todavía no está publicado.** La carpeta `frontend/` ya está lista: no necesita build, sus rutas son relativas (funciona bajo una subcarpeta como `/ai-3d-assistant/`) y no contiene claves.
+**It isn't published yet.** The `frontend/` folder is ready: it needs no build, its paths are relative (it works under a subfolder such as `/ai-3d-assistant/`) and it contains no keys.
 
-Qué cambia al publicarla sin backend:
+What changes when you publish it without a backend:
 
-- `apiBase` queda en `null` y la cabecera dice "Modo demo (sin servidor)".
-- Responde el cerebro local (`js/demo/local-brain.js`), sin IA real.
-- Usa la voz del navegador y no muestra el micrófono.
+- `apiBase` is `null` and the header says "Modo demo (sin servidor)" (Demo mode, no server).
+- The local brain (`js/demo/local-brain.js`) replies, without real AI.
+- It uses the browser voice and doesn't show the microphone.
 
-Antes de publicar, reemplaza los `TODO` de `frontend/index.html` con tus datos.
+Before publishing, replace the `TODO`s in `frontend/index.html` with your own details.
 
 ### GitHub Pages
 
-Elige una opción:
+Choose one option:
 
-- **Rama `gh-pages`:** copia solo `frontend/` a esa rama y actívala en *Settings → Pages → Deploy from a branch* (`gh-pages`, carpeta `/ (root)`).
+- **`gh-pages` branch:** copy only `frontend/` to that branch and enable it in *Settings → Pages → Deploy from a branch* (`gh-pages`, `/ (root)` folder).
 
   ```bash
   git subtree push --prefix frontend origin gh-pages
   ```
 
-- **GitHub Actions:** en *Settings → Pages* elige *GitHub Actions* y crea un workflow con las acciones oficiales `actions/upload-pages-artifact` (con `path: frontend`) y `actions/deploy-pages`. Este repo no incluye ese workflow.
+- **GitHub Actions:** in *Settings → Pages* choose *GitHub Actions* and create a workflow with the official actions `actions/upload-pages-artifact` (with `path: frontend`) and `actions/deploy-pages`. This repo doesn't include that workflow.
 
-La página quedaría en `https://<usuario>.github.io/ai-3d-assistant/`.
+The page would be at `https://<user>.github.io/ai-3d-assistant/`.
 
-### Dominio propio
+### Custom domain
 
-Sube el contenido de `frontend/` a cualquier hosting estático con HTTPS. Si usas GitHub Pages, escribe el dominio en *Settings → Pages → Custom domain* y configura el DNS que te indique.
+Upload the contents of `frontend/` to any static hosting with HTTPS. If you use GitHub Pages, enter the domain in *Settings → Pages → Custom domain* and set up the DNS it asks for.
 
-### Conectar un backend después
+### Connect a backend later
 
-1. Despliega `backend/` en un servidor con HTTPS y configura ahí sus variables (`OPENAI_API_KEY`, `AI_PROVIDER`…).
-2. En `CORS_ORIGINS` pon el origen de la página, sin ruta: `https://<usuario>.github.io` o `https://tu-dominio.com`.
-3. En el `<head>` de `frontend/index.html` agrega:
+1. Deploy `backend/` to a server with HTTPS and set its variables there (`OPENAI_API_KEY`, `AI_PROVIDER`…).
+2. In `CORS_ORIGINS` put the page's origin, without a path: `https://<user>.github.io` or `https://your-domain.com`.
+3. In the `<head>` of `frontend/index.html` add:
 
    ```html
-   <meta name="aia-api-base" content="https://api.tu-dominio.com/api" />
+   <meta name="aia-api-base" content="https://api.your-domain.com/api" />
    ```
 
-Si ese backend se cae, la página sigue funcionando con el cerebro local.
+If that backend goes down, the page keeps working with the local brain.

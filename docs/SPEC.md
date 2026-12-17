@@ -1,35 +1,35 @@
-# Especificación: Asistente IA animada
+# Specification: Animated AI assistant
 
-Fuente original: documento "Prompt para Claude Code: Asistente IA animada" (Claude Docs). Esta copia está **adaptada a la estructura del repo**: `backend/` (API) y `frontend/` (estático) separados, en lugar de un solo servidor que sirve `/public`.
+Original source: the document "Prompt para Claude Code: Asistente IA animada" (Claude Docs). This copy is **adapted to the repo structure**: separate `backend/` (API) and `frontend/` (static), instead of a single server that serves `/public`.
 
-## Forma de trabajo
+## How we work
 
-- Se trabaja por fases; solo se implementa la fase pedida.
-- Cada cambio se prueba en local (Windows) antes de seguir. Commits pequeños por fase.
-- Nada de push, PR ni despliegue sin confirmación de Rafael. Sin despliegue hasta tener dominio o GitHub Pages.
-- Comentarios y textos en español; nombres de archivos, variables y funciones en inglés.
+- Work is done in phases; only the requested phase is implemented.
+- Every change is tested locally (Windows) before moving on. Small commits per phase.
+- No push, PR or deployment without Rafael's confirmation. No deployment until there is a domain or GitHub Pages.
+- Comments and texts in Spanish; file, variable and function names in English.
 
-## 1. Qué construimos
+## 1. What we are building
 
-Una asistente 2D estilo anime/cartoon que parece 3D: secuencias de frames dibujadas en `<canvas>` (como las páginas de producto de Apple), animadas por estado o por scroll.
+A 2D anime/cartoon-style assistant that looks 3D: frame sequences drawn on a `<canvas>` (like Apple's product pages), animated by state or by scroll.
 
-1. Se anima según lo que pasa: idle, think, talk, wave, point, tap, happy.
-2. Conversa con un modelo de lenguaje por API (OpenAI al inicio, desacoplado).
-3. Interactúa con la página: si le pides "haz click en contacto", va al botón, lo señala, lo toca y el botón se activa de verdad.
-4. Voz opcional con interruptor (TTS y micrófono con STT). Sin audio, globos de diálogo estilo cómic/manga.
-5. Prioridad: que se vea bien y fluido, sencillo y reutilizable.
+1. She animates according to what is happening: idle, think, talk, wave, point, tap, happy.
+2. She chats through a language model API (OpenAI at first, decoupled).
+3. She interacts with the page: if you ask "haz click en contacto" (click on contact), she goes to the button, points at it, taps it and the button really gets clicked.
+4. Optional voice with a switch (TTS, and microphone with STT). Without audio, comic/manga-style speech bubbles.
+5. Priority: it should look good and smooth, and be simple and reusable.
 
-Fuera de alcance por ahora: widget flotante empaquetado, frameworks de frontend, bases de datos, login, despliegue.
+Out of scope for now: packaged floating widget, frontend frameworks, databases, login, deployment.
 
 ## 2. Stack
 
-- **Frontend** (`frontend/`): HTML + CSS + JS puro con módulos ES, sin build. Avatar en `<canvas>` 2D. Se sirve con `frontend/dev-server.js` (puerto 5173) o Live Server. La URL de la API está en `frontend/js/config.js`.
-- **Backend** (`backend/`): Node.js 20+ con Express. Solo expone `/api/*` como proxy hacia la IA (la clave nunca llega al navegador). CORS limitado a los orígenes de `CORS_ORIGINS`.
-- Configuración en `backend/.env` (dotenv). `backend/.env.example` versionado, `.env` ignorado.
-- SDK oficial `openai` para Node (desde la Fase 3). Modelos configurables en `.env`; confirmar los vigentes en https://developers.openai.com/api/docs/models antes de fijar valores por defecto.
-- `npm run dev` en la raíz arranca ambos (`scripts/dev.js`).
+- **Frontend** (`frontend/`): plain HTML + CSS + JS with ES modules, no build. Avatar on a 2D `<canvas>`. Served with `frontend/dev-server.js` (port 5173) or Live Server. The API URL is in `frontend/js/config.js`.
+- **Backend** (`backend/`): Node.js 20+ with Express. It only exposes `/api/*` as a proxy to the AI (the key never reaches the browser). CORS limited to the origins in `CORS_ORIGINS`.
+- Configuration in `backend/.env` (dotenv). `backend/.env.example` is versioned, `.env` is ignored.
+- Official `openai` SDK for Node (from Phase 3 on). Models are configurable in `.env`; confirm the current ones at https://developers.openai.com/api/docs/models before setting defaults.
+- `npm run dev` in the root starts both (`scripts/dev.js`).
 
-## 3. Capa de IA desacoplada
+## 3. Decoupled AI layer
 
 ```
 POST /api/chat   { messages, pageElements }  -> { text, emotion, actions: [{ name, args }] }
@@ -39,42 +39,42 @@ GET  /api/health                             -> { ok: true, provider }
 ```
 
 - `backend/src/providers/openai.js`: `chat({ messages, tools })`, `speak({ text })`, `transcribe({ audio })`.
-- `backend/src/providers/index.js` elige según `AI_PROVIDER`. Otro proveedor = otro archivo con las mismas tres funciones.
-- La respuesta de chat siempre se normaliza a `{ text, emotion, actions }`.
-- `backend/src/persona.js`: system prompt editable (nombre, personalidad, español, respuestas de 2 o 3 frases).
-- Protecciones: límite de body, max tokens bajo, historial recortado a 12 mensajes, rate limit en memoria, errores en JSON.
+- `backend/src/providers/index.js` picks one based on `AI_PROVIDER`. Another provider = another file with the same three functions.
+- The chat reply is always normalized to `{ text, emotion, actions }`.
+- `backend/src/persona.js`: editable system prompt (name, personality, Spanish, replies of 2 or 3 sentences).
+- Safeguards: body limit, low max tokens, history trimmed to 12 messages, in-memory rate limit, errors as JSON.
 
-## 4. Estructura objetivo
+## 4. Target structure
 
 ```
 backend/
   src/index.js, persona.js, tools.js
   src/providers/index.js, openai.js
-scripts/check-frames.js         (valida frames contra el manifest; npm run check-frames)
+scripts/check-frames.js         (validates frames against the manifest; npm run check-frames)
 frontend/
   index.html, css/assistant.css, css/demo.css
   js/config.js, js/main.js
   js/assistant/ index.js avatar.js frames.js placeholder.js depth.js debug.js scroll.js
                 chat.js actions.js pointer.js bubbles.js voice.js ui.js
   avatar/manifest.json
-  avatar/frames/<animacion>/<animacion>_<NNNN>.webp
+  avatar/frames/<animation>/<animation>_<NNNN>.webp
 ```
 
-## 5. Frames del avatar
+## 5. Avatar frames
 
-- Ruta: `frontend/avatar/frames/<animacion>/<animacion>_<NNNN>.webp` (4 dígitos desde 0001). WebP transparente preferido; PNG aceptado según el manifest.
-- Todos del mismo tamaño (768 x 1024 por defecto) y anclados en el mismo punto (pies centrados abajo).
+- Path: `frontend/avatar/frames/<animation>/<animation>_<NNNN>.webp` (4 digits from 0001). Transparent WebP preferred; PNG accepted depending on the manifest.
+- All the same size (768 x 1024 by default) and anchored at the same point (feet centered at the bottom).
 
-| Animación | Modo | Frames | Descripción |
+| Animation | Mode | Frames | Description |
 | --- | --- | --- | --- |
-| idle | loop | ~24 | respira, parpadea |
-| think | loop | ~16 | mano en la barbilla, mira arriba |
-| talk | loop | ~16 | habla con gestos suaves |
-| wave | once | ~20 | saludo inicial |
-| point | once (hold) | ~16 | señala a la derecha; mantiene el último frame |
-| tap | once | ~10 | desde point, toca con el dedo |
-| happy | once | ~16 | reacción alegre |
-| turn | scrub | ~60 | giro 360° ligado al scroll |
+| idle | loop | ~24 | breathes, blinks |
+| think | loop | ~16 | hand on chin, looks up |
+| talk | loop | ~16 | talks with gentle gestures |
+| wave | once | ~20 | initial greeting |
+| point | once (hold) | ~16 | points right; holds the last frame |
+| tap | once | ~10 | from point, taps with her finger |
+| happy | once | ~16 | happy reaction |
+| turn | scrub | ~60 | 360° turn tied to the scroll |
 
 ```json
 {
@@ -96,51 +96,51 @@ frontend/
 }
 ```
 
-- `basePath` es relativo al manifest (`"frames"`), para que funcione también en GitHub Pages bajo una subruta.
-- `tap.contactFrame`: frame (desde 0) en el que el dedo toca el botón; ahí se hará el click real en la Fase 4.
-- `handAnchor`: punta del dedo en el último frame de point. Para señalar a la izquierda se voltea el canvas y se espeja el anchor.
-- Cada animación puede tener su propio `fps`.
-- **Placeholders**: si falta un frame o carpeta, `frames.js` dibuja en canvas un personaje cartoon simple cuya pose depende de la animación y el frame, con el nombre y número en una esquina.
-- `npm run check-frames` reporta frames faltantes, sobrantes o de tamaño distinto.
+- `basePath` is relative to the manifest (`"frames"`), so it also works on GitHub Pages under a subpath.
+- `tap.contactFrame`: frame (from 0) where the finger touches the button; the real click will happen there in Phase 4.
+- `handAnchor`: fingertip in the last frame of point. To point left, the canvas is flipped and the anchor is mirrored.
+- Each animation can have its own `fps`.
+- **Placeholders**: if a frame or folder is missing, `frames.js` draws a simple cartoon character on canvas whose pose depends on the animation and the frame, with the name and number in a corner.
+- `npm run check-frames` reports missing frames, extra frames and frames with a different size.
 
-## 6. Motor del avatar y efecto 3D
+## 6. Avatar engine and 3D effect
 
-- requestAnimationFrame, fps por animación, escalado con devicePixelRatio.
-- Precarga con createImageBitmap y caché; primero idle y wave. Indicador de carga discreto.
-- Máquina de estados con fundido cruzado (~150 ms).
+- requestAnimationFrame, fps per animation, scaling with devicePixelRatio.
+- Preloading with createImageBitmap and a cache; idle and wave first. Discreet loading indicator.
+- State machine with crossfade (~150 ms).
 - API: `avatar.play(name, { loop, onEnd })`, `avatar.setState(name)`, `avatar.moveTo(x, y, { duration })`, `avatar.face("left" | "right")`.
-- `depth.js`: inclinación con perspective siguiendo al mouse (máx. 6°), sombra elíptica en el piso, escala leve y parallax, movimiento con easing.
-- Respeta prefers-reduced-motion.
-- `scroll.js`: sección de ~300vh con canvas sticky; progreso del scroll (0 a 1) → frame de turn, con lerp; dibuja solo si cambia el frame.
+- `depth.js`: perspective tilt that follows the mouse (max. 6°), elliptical shadow on the floor, slight scaling and parallax, movement with easing.
+- Respects prefers-reduced-motion.
+- `scroll.js`: ~300vh section with a sticky canvas; scroll progress (0 to 1) → turn frame, with lerp; draws only if the frame changes.
 
-## 7. Chat y globos
+## 7. Chat and bubbles
 
-- Barra fija abajo: texto, enviar, micrófono, interruptor de audio (🔊/🔇 accesible).
-- Al enviar: think + globo de pensamiento con puntos; al responder, talk.
-- Historial en memoria y sessionStorage.
-- `emotion` (neutral, happy, thinking, surprised) dispara reacciones.
-- Globos (sin audio): blanco, borde negro grueso, cola SVG hacia la cabeza que sigue al avatar; fuentes "Bangers" y "Comic Neue"; máquina de escribir; variantes normal, pensamiento y grito; lado con más espacio, nunca fuera de pantalla, máximo 2; texto también en `aria-live="polite"`.
+- Fixed bar at the bottom: text, send, microphone, audio switch (🔊/🔇, accessible).
+- On send: think + thought bubble with dots; on reply, talk.
+- History in memory and sessionStorage.
+- `emotion` (neutral, happy, thinking, surprised) triggers reactions.
+- Bubbles (no audio): white, thick black border, SVG tail toward the head that follows the avatar; "Bangers" and "Comic Neue" fonts; typewriter effect; normal, thought and shout variants; on the side with more space, never off screen, maximum 2; text also in `aria-live="polite"`.
 
-## 8. Interacción con la página
+## 8. Interaction with the page
 
-Elementos tocables: `data-ai-id` y `data-ai-label`.
+Tappable elements: `data-ai-id` and `data-ai-label`.
 
-1. `actions.js` escanea el DOM y envía `pageElements = [{ id, label, tag, visible }]`.
-2. Herramientas (`backend/src/tools.js`): `click_element({ id })`, `point_at({ id })`, `scroll_to({ id })`, `set_emotion({ emotion })`. El modelo solo usa ids de la lista y acompaña con una frase corta.
-3. El servidor no ejecuta nada; el navegador valida el id antes de ejecutar.
-4. Click animado (`pointer.js`): scroll si hace falta → voltear y desplazarse con easing hasta que el handAnchor quede sobre el elemento → point + resaltado → tap con ripple y `element.click()` real → happy y regreso.
-5. Varias acciones se ejecutan en cola.
-6. La demo incluye: Cambiar tema, Mostrar sorpresa, Contacto (modal) y 2 o 3 secciones para scroll_to. Todo funciona también con click normal.
+1. `actions.js` scans the DOM and sends `pageElements = [{ id, label, tag, visible }]`.
+2. Tools (`backend/src/tools.js`): `click_element({ id })`, `point_at({ id })`, `scroll_to({ id })`, `set_emotion({ emotion })`. The model only uses ids from the list and adds a short phrase.
+3. The server runs nothing; the browser validates the id before running anything.
+4. Animated click (`pointer.js`): scroll if needed → flip and move with easing until the handAnchor is over the element → point + highlight → tap with ripple and a real `element.click()` → happy and return.
+5. Multiple actions run in a queue.
+6. The demo includes: Cambiar tema (Change theme), Mostrar sorpresa (Show surprise), Contacto (Contact, modal) and 2 or 3 sections for scroll_to. Everything also works with a normal click.
 
-## 9. Voz
+## 9. Voice
 
-- Interruptor apagado por defecto, guardado en localStorage.
-- Con audio: `/api/tts`, talk mientras suena, lip-sync aproximado con AnalyserNode, subtítulos pequeños.
-- Sin audio: solo globos, sin llamadas a TTS.
-- Micrófono con MediaRecorder → `/api/stt` → mensaje. Animación de escuchar (think).
-- Si falla el permiso o el audio, globo explicativo y modo texto.
+- Switch off by default, saved in localStorage.
+- With audio: `/api/tts`, talk while it plays, approximate lip-sync with AnalyserNode, small subtitles.
+- Without audio: bubbles only, no TTS calls.
+- Microphone with MediaRecorder → `/api/stt` → message. Listening animation (think).
+- If the permission or the audio fails, an explanatory bubble and text mode.
 
-## 10. Reutilizable
+## 10. Reusable
 
 ```js
 import { createAssistant } from "./js/assistant/index.js";
@@ -149,19 +149,19 @@ const assistant = createAssistant({
   manifestUrl: "/avatar/manifest.json",
   apiBase: "http://localhost:3000/api",
   audioDefault: false,
-  scrollSection: document.querySelector("#scroll-story"), // opcional
+  scrollSection: document.querySelector("#scroll-story"), // optional
 });
 assistant.say("Hola"); assistant.ask("texto"); assistant.destroy();
 ```
 
-Sin globales, CSS con prefijo `aia-`. Para otro proyecto: copiar `frontend/js/assistant`, `frontend/css/assistant.css`, `frontend/avatar` y `backend/`.
+No globals, CSS prefixed with `aia-`. For another project: copy `frontend/js/assistant`, `frontend/css/assistant.css`, `frontend/avatar` and `backend/`.
 
-## 11. Fases
+## 11. Phases
 
-- **Fase 0. Base**: package.json, Express con `/api/health`, CORS, `.env.example`, `.gitignore`, README, este SPEC; página demo con botones y secciones marcados (sin asistente). *Listo cuando*: `npm install && npm run dev` abre http://localhost:5173 y http://localhost:3000/api/health responde.
-- **Fase 1. Motor del avatar con placeholders**: manifest, frames.js, avatar.js, depth.js, panel `?debug`, check-frames. *Listo cuando*: respira en idle, saluda al cargar, cada botón de depuración reproduce su animación sin parpadeos y se inclina con el mouse.
-- **Fase 2. Scroll estilo Apple**: scroll.js, sección sticky de 300vh, turn ligado al scroll. *Listo cuando*: gira fluido a 60 fps y al revés al subir.
-- **Fase 3. Chat y globos**: proveedor OpenAI, `/api/chat`, persona, chat.js, ui.js, bubbles.js. *Listo cuando*: "hola" → piensa → globo con máquina de escribir → idle; sin clave, globo de error amable.
-- **Fase 4. Interacción**: tools.js, function calling, actions.js, pointer.js, cola. *Listo cuando*: "cambia el tema" hace el click animado, "llévame a proyectos" hace scroll, un botón inexistente da respuesta educada.
-- **Fase 5. Voz**: `/api/tts`, `/api/stt`, voice.js, interruptor, lip-sync, subtítulos.
-- **Fase 6. Pulido y portabilidad**: createAssistant, README completo, rendimiento, reduced-motion. *Listo cuando*: se puede copiar a otra página siguiendo solo el README.
+- **Phase 0. Foundation**: package.json, Express with `/api/health`, CORS, `.env.example`, `.gitignore`, README, this SPEC; demo page with marked buttons and sections (no assistant). *Done when*: `npm install && npm run dev` opens http://localhost:5173 and http://localhost:3000/api/health responds.
+- **Phase 1. Avatar engine with placeholders**: manifest, frames.js, avatar.js, depth.js, `?debug` panel, check-frames. *Done when*: she breathes in idle, waves on load, each debug button plays its animation without flicker and she tilts with the mouse.
+- **Phase 2. Apple-style scroll**: scroll.js, 300vh sticky section, turn tied to the scroll. *Done when*: she turns smoothly at 60 fps, and in reverse when scrolling up.
+- **Phase 3. Chat and bubbles**: OpenAI provider, `/api/chat`, persona, chat.js, ui.js, bubbles.js. *Done when*: "hola" → thinks → bubble with typewriter effect → idle; without a key, a friendly error bubble.
+- **Phase 4. Interaction**: tools.js, function calling, actions.js, pointer.js, queue. *Done when*: "cambia el tema" (change the theme) does the animated click, "llévame a proyectos" (take me to projects) scrolls, a button that doesn't exist gets a polite reply.
+- **Phase 5. Voice**: `/api/tts`, `/api/stt`, voice.js, switch, lip-sync, subtitles.
+- **Phase 6. Polish and portability**: createAssistant, complete README, performance, reduced-motion. *Done when*: it can be copied to another page by following only the README.
