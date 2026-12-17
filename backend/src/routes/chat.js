@@ -22,7 +22,7 @@ chatRouter.post("/chat", async (req, res, next) => {
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: "bad_request", message: "Envía { messages: [...] }." });
     }
-    // Limpia y recorta el historial.
+    // Cleans and trims the history.
     const clean = messages
       .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
       .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }))
@@ -45,7 +45,7 @@ chatRouter.post("/chat", async (req, res, next) => {
       sections,
     });
 
-    // Respuesta normalizada para el navegador, sin importar el proveedor.
+    // Normalized response for the browser, whatever the provider.
     const { actions, emotion } = normalizeActions(reply.calls || [], elements, sections);
     res.json({
       text: reply.text || fallbackText(actions),

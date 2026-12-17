@@ -1,18 +1,18 @@
-// "Cerebro local" de la landing: responde sin servidor ni IA, con palabras clave.
-// Es la versión de navegador de backend/src/providers/mock.js, adaptada a esta página.
-// createAssistant lo usa (opción localReply) si no hay apiBase o si el servidor no responde.
+// The landing's "local brain": replies without a server or AI, using keywords.
+// It is the browser version of backend/src/providers/mock.js, adapted to this page.
+// createAssistant uses it (localReply option) if there is no apiBase or the server doesn't respond.
 
 const MAX_TOUR_STEPS = 8;
 
-// Minúsculas y sin acentos, igual que en mock.js.
+// Lowercase and without accents, same as in mock.js.
 const normalize = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const tokenize = (t) => normalize(t).split(/[^a-z0-9]+/).filter(Boolean);
 
-// Palabras de las etiquetas que no sirven para distinguir un elemento de otro.
+// Label words that don't help tell one element from another.
 const GENERIC = new Set([
   "boton", "seccion", "ventana", "enlace", "pagina", "como", "cambiar", "mostrar", "cerrar", "hacer", "sabe",
 ]);
-// Otras formas de pedir lo mismo (por data-ai-id).
+// Other ways to ask for the same thing (by data-ai-id).
 const ALIASES = {
   theme: ["oscuro", "claro", "modo"],
   surprise: ["confeti"],
@@ -29,7 +29,7 @@ const CLICK = /\b(haz|dale|click|clic|cambia|pon|abre|muestra|toca|presiona|puls
 const POINT = /\b(senala|apunta|donde|ensena)/;
 const SCROLL = /\b(lleva|ve a|vamos|baja|sube|ir a|muestra|ensena|abre)/;
 
-// Respuestas fijas: gana la primera que coincida.
+// Fixed answers: the first match wins.
 const ANSWERS = [
   {
     match: /quien te (hizo|creo|programo|desarrollo)|tu (autor|creador)/,
@@ -76,7 +76,7 @@ const UNKNOWN = [
 ];
 let unknownIndex = 0;
 
-/** Elemento cuya etiqueta comparte más palabras con el mensaje (o null). */
+/** Element whose label shares the most words with the message (or null). */
 function findTarget(tokens, elements) {
   let best = null;
   let bestScore = 0;
@@ -86,7 +86,7 @@ function findTarget(tokens, elements) {
         (w) => (w.length > 3 || /^\d+$/.test(w)) && !GENERIC.has(w)
       )
     );
-    // Cuenta palabras del mensaje; "proyecto" y "proyectos" se consideran iguales.
+    // Counts words in the message; "proyecto" and "proyectos" are considered the same.
     const score = tokens.filter((t) =>
       [...words].some((w) => t === w || (t.length > 3 && (w.startsWith(t) || t.startsWith(w))))
     ).length;
@@ -101,7 +101,7 @@ function findTarget(tokens, elements) {
 const act = (name, el, text) => ({ text, emotion: "happy", actions: [{ name, args: { id: el.id } }] });
 
 /**
- * Responde a un mensaje con el mismo formato que /api/chat.
+ * Replies to a message in the same format as /api/chat.
  * @param {string} text
  * @param {{ pageElements?: Array<{ id: string, label: string, tag: string }>,
  *   pageSections?: Array<{ id: string, title: string, description: string | null }> }} context
@@ -122,7 +122,7 @@ export function localReply(text, { pageElements = [], pageSections = [] } = {}) 
     };
   }
 
-  // Señalar va primero: "¿dónde está el botón de contacto?" no debe tocarlo.
+  // Pointing goes first: "¿dónde está el botón de contacto?" must not tap it.
   const any = findTarget(tokens, pageElements);
   if (any && POINT.test(message)) return act("point_at", any, "¡Mira, es aquí!");
 

@@ -1,4 +1,4 @@
-// Barra de chat fija abajo.
+// Chat bar fixed at the bottom.
 
 export function createChatBar({
   onSubmit,
@@ -58,7 +58,7 @@ export function createChatBar({
       micButton.setAttribute("aria-label", recording ? "Detener y enviar" : "Hablar por micrófono");
       input.placeholder = recording ? "Te escucho… click en el micrófono para enviar" : placeholder;
     },
-    /** Actualiza el botón 🔇/🔊 (sin avisar a onToggleAudio). */
+    /** Updates the 🔇/🔊 button (without notifying onToggleAudio). */
     setAudio: renderAudio,
     setBusy(busy) {
       form.classList.toggle("is-busy", busy);

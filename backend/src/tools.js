@@ -1,4 +1,4 @@
-// Acciones que la IA puede pedir. El servidor NO las ejecuta: las devuelve al navegador.
+// Actions the AI can ask for. The server does NOT run them: it returns them to the browser.
 
 export const EMOTIONS = ["neutral", "happy", "thinking", "surprised"];
 export const ACTION_NAMES = ["click_element", "point_at", "scroll_to"];
@@ -10,7 +10,7 @@ const idParam = (description) => ({
   required: ["id"],
 });
 
-/** Definición de herramientas en formato function calling (Responses API de OpenAI). */
+/** Tool definitions in function calling format (OpenAI Responses API). */
 export const tools = [
   {
     type: "function",
@@ -77,7 +77,7 @@ export const tools = [
   },
 ];
 
-/** Limpia la lista de elementos que manda el navegador. */
+/** Cleans the list of elements sent by the browser. */
 export function sanitizeElements(pageElements) {
   if (!Array.isArray(pageElements)) return [];
   return pageElements
@@ -91,7 +91,7 @@ export function sanitizeElements(pageElements) {
     }));
 }
 
-/** Texto para el system prompt con los elementos disponibles. */
+/** Text for the system prompt with the available elements. */
 export function describeElements(elements) {
   if (!elements.length) return "No hay elementos interactivos en esta página.";
   return elements
@@ -102,7 +102,7 @@ export function describeElements(elements) {
 const MAX_SECTIONS = 10;
 const MAX_TOUR_STEPS = 8;
 
-/** Limpia la lista de secciones que manda el navegador. */
+/** Cleans the list of sections sent by the browser. */
 export function sanitizeSections(pageSections) {
   if (!Array.isArray(pageSections)) return [];
   return pageSections
@@ -120,7 +120,7 @@ export function sanitizeSections(pageSections) {
     });
 }
 
-/** Texto para el system prompt: una línea por sección. */
+/** Text for the system prompt: one line per section. */
 export function describeSections(sections) {
   if (!sections.length) return "Esta página no tiene secciones marcadas.";
   return sections
@@ -128,7 +128,7 @@ export function describeSections(sections) {
     .join("\n");
 }
 
-/** Frase por defecto si el modelo pidió una acción sin escribir texto. */
+/** Default phrase if the model asked for an action without writing any text. */
 export function fallbackText(actions) {
   const first = actions[0]?.name;
   if (first === "tour_section") return "¡Te doy un recorrido!";
@@ -138,7 +138,7 @@ export function fallbackText(actions) {
   return "Mmm… no sé qué decir.";
 }
 
-/** Pasos válidos de tour_page como acciones tour_section (solo ids de secciones que existen). */
+/** Valid tour_page steps as tour_section actions (only ids of sections that exist). */
 function tourActions(call, sections) {
   const byId = new Map(sections.map((s) => [s.id, s]));
   const steps = Array.isArray(call.args?.steps) ? call.args.steps : [];
@@ -155,7 +155,7 @@ function tourActions(call, sections) {
     });
 }
 
-/** Normaliza acciones: solo nombres conocidos e ids que existen en la página. */
+/** Normalizes actions: only known names and ids that exist on the page. */
 export function normalizeActions(calls, elements, sections = []) {
   const ids = new Set(elements.map((e) => e.id));
   const actions = [];
@@ -163,7 +163,7 @@ export function normalizeActions(calls, elements, sections = []) {
   for (const call of calls) {
     if (call.name === "set_emotion" && EMOTIONS.includes(call.args?.emotion)) emotion = call.args.emotion;
   }
-  // Un recorrido válido manda sobre las demás acciones.
+  // A valid tour takes priority over the other actions.
   const tourCall = calls.find((call) => call.name === "tour_page");
   if (tourCall) {
     const tour = tourActions(tourCall, sections);

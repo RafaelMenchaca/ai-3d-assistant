@@ -1,4 +1,4 @@
-/* Estilos de la asistente. Todo con prefijo aia- para no chocar con la página. */
+/* Assistant styles. Everything is prefixed with aia- so it doesn't clash with the page. */
 
 .aia-root {
   position: fixed;
@@ -53,7 +53,7 @@
   filter: blur(6px);
 }
 
-/* Zona de agarre invisible sobre el cuerpo (el resto de .aia-root no bloquea clicks) */
+/* Invisible grab area over the body (the rest of .aia-root doesn't block clicks) */
 .aia-grab {
   position: absolute;
   left: 22.5%;
@@ -73,16 +73,16 @@
 .aia-grab:focus { outline: none; }
 .aia-grab:focus-visible { outline: 2px dashed rgb(124 92 255 / 0.7); outline-offset: 4px; }
 
-/* "Levantarla" al arrastrar: propiedades individuales, porque depth.js escribe transform en línea */
+/* "Lifting" her while dragging: individual properties, because depth.js writes transform inline */
 @media (prefers-reduced-motion: no-preference) {
   .aia-canvas { transition: translate 0.15s ease-out, rotate 0.15s ease-out; }
   .aia-shadow { transition: scale 0.15s ease-out, opacity 0.15s ease-out; }
   .aia-root.is-dragging .aia-canvas { translate: 0 -10px; rotate: 3.5deg; }
-  /* !important porque depth.js escribe la opacidad de la sombra en línea */
+  /* !important because depth.js writes the shadow's opacity inline */
   .aia-root.is-dragging .aia-shadow { scale: 0.7; opacity: 0.2 !important; }
 }
 
-/* Ocultar: botón "–" que sigue al cuerpo, arriba a la derecha */
+/* Hide: "–" button that follows the body, at the top right */
 .aia-hide {
   position: absolute;
   right: 20%;
@@ -113,13 +113,13 @@
 .aia-root.is-dragging .aia-hide,
 .aia-root.is-locked .aia-hide { opacity: 0; pointer-events: none; }
 
-/* Despedida: se desvanece y se encoge hacia sus pies (opacity/scale, no transform: lo usan avatar.js y depth.js) */
+/* Farewell: fades out and shrinks toward her feet (opacity/scale, not transform: avatar.js and depth.js use it) */
 .aia-depth { transition: transform 0.2s ease-out, opacity 0.4s ease, scale 0.4s ease; }
 .aia-root.is-leaving .aia-depth { opacity: 0; scale: 0.4; }
 .aia-root.is-hidden { visibility: hidden; }
 .aia-chatbar[hidden] { display: none; }
 
-/* Burbuja para volver a mostrarla */
+/* Bubble to show her again */
 .aia-launcher {
   position: fixed;
   right: 16px;
@@ -158,7 +158,7 @@
   background: rgb(30 20 60 / 0.7);
 }
 
-/* Panel de depuración */
+/* Debug panel */
 .aia-debug {
   position: fixed;
   left: 12px;
@@ -201,7 +201,7 @@
   pointer-events: none;
 }
 
-/* Globos de diálogo estilo cómic */
+/* Comic-style speech bubbles */
 .aia-bubbles {
   position: fixed;
   inset: 0;
@@ -215,7 +215,7 @@
   max-width: min(300px, calc(100vw - 16px));
   pointer-events: auto;
   cursor: pointer;
-  /* Contorno negro grueso que abraza cuerpo y cola juntos */
+  /* Thick black outline that wraps body and tail together */
   filter: drop-shadow(3px 0 0 #111) drop-shadow(-3px 0 0 #111) drop-shadow(0 3px 0 #111)
     drop-shadow(0 -3px 0 #111) drop-shadow(4px 5px 0 rgb(0 0 0 / 0.18));
   animation: aia-bubble-in 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
@@ -277,7 +277,7 @@
   white-space: nowrap;
 }
 
-/* Barra de chat */
+/* Chat bar */
 .aia-chatbar {
   position: fixed;
   left: 50%;
@@ -322,7 +322,7 @@
 [data-theme="dark"] .aia-chatbar-input { color: #f1eeff; }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Ocultar/mostrar: solo un fundido rápido, sin encogerse */
+  /* Hide/show: just a quick fade, no shrinking */
   .aia-depth { transition: opacity 0.15s linear; }
   .aia-root.is-leaving .aia-depth { scale: none; }
   .aia-launcher { animation: none; }
@@ -332,7 +332,7 @@
 
 .aia-bubble-pending { visibility: hidden; }
 
-/* Interacción con la página */
+/* Interaction with the page */
 .aia-highlight {
   outline: 3px solid #ffd84d !important;
   outline-offset: 4px;
@@ -361,7 +361,7 @@
   .aia-ripple, .aia-highlight-section { animation: none; }
 }
 
-/* Recorrido: la sección que está explicando (contorno y fondo suaves, sin tocar su background) */
+/* Tour: the section she is explaining (soft outline and background, without touching its own background) */
 .aia-touring {
   box-shadow: inset 0 0 0 3px rgb(124 92 255 / 0.55), inset 0 0 0 100vmax rgb(124 92 255 / 0.06) !important;
   transition: box-shadow 0.3s ease;
@@ -373,7 +373,7 @@
   .aia-touring { transition: none; }
 }
 
-/* Botones de voz y micrófono */
+/* Voice and microphone buttons */
 .aia-chatbar-icon {
   display: grid;
   place-items: center;
@@ -399,7 +399,7 @@
 }
 @keyframes aia-rec { 50% { box-shadow: 0 0 0 8px rgb(255 79 123 / 0.25); } }
 
-/* Subtítulos cuando habla con voz */
+/* Subtitles when she speaks with voice */
 .aia-subtitle {
   position: fixed;
   left: 50%;

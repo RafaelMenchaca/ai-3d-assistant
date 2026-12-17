@@ -1,7 +1,7 @@
-// Arrastrar a la asistente con mouse, dedo o teclado.
+// Drag the assistant with mouse, finger or keyboard.
 
-const DRAG_THRESHOLD = 5; // px antes de considerar que es un arrastre y no un click
-const FACE_HYSTERESIS = 6; // px en la nueva dirección antes de voltearla
+const DRAG_THRESHOLD = 5; // px before treating it as a drag and not a click
+const FACE_HYSTERESIS = 6; // px in the new direction before flipping her
 const DOUBLE_TAP_MS = 320;
 const KEY_STEP = 24;
 const KEY_STEP_BIG = 72;
@@ -9,14 +9,14 @@ const KEY_STEP_BIG = 72;
 /**
  * @param {object} opts
  * @param {import("./avatar.js").Avatar} opts.avatar
- * @param {HTMLElement} opts.grabEl                 zona invisible sobre el cuerpo
+ * @param {HTMLElement} opts.grabEl                 invisible area over the body
  * @param {() => boolean} opts.canDrag
  * @param {(x: number, y: number) => { x: number, y: number }} opts.clamp
  * @param {() => void} [opts.onGrab]
  * @param {(pos: { x: number, y: number }) => void} [opts.onMove]
  * @param {(pos: { x: number, y: number }, info: { source: "pointer" | "keyboard" | "cancel" }) => void} [opts.onDrop]
  * @param {() => void} [opts.onClick]
- * @param {() => void} [opts.onReset]   doble click/tap o tecla Inicio
+ * @param {() => void} [opts.onReset]   double click/tap or Home key
  * @param {(dragging: boolean) => void} [opts.onDragStateChange]
  */
 export function createDrag({ avatar, grabEl, canDrag, clamp, onGrab, onMove, onDrop, onClick, onReset, onDragStateChange }) {
@@ -36,7 +36,7 @@ export function createDrag({ avatar, grabEl, canDrag, clamp, onGrab, onMove, onD
       id: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      offsetX: x - event.clientX, // desfase puntero → pies, para que no "salte"
+      offsetX: x - event.clientX, // pointer → feet offset, so she doesn't "jump"
       offsetY: y - event.clientY,
       origin: { x, y },
       originFacing: avatar.facing,
@@ -59,7 +59,7 @@ export function createDrag({ avatar, grabEl, canDrag, clamp, onGrab, onMove, onD
       if (moved < DRAG_THRESHOLD) return;
       startDragging();
     }
-    // Voltear según la dirección, con histéresis para que no parpadee.
+    // Flip according to the direction, with hysteresis so it doesn't flicker.
     const dx = event.clientX - press.anchorX;
     if (dx > FACE_HYSTERESIS) {
       avatar.face("right");
@@ -68,7 +68,7 @@ export function createDrag({ avatar, grabEl, canDrag, clamp, onGrab, onMove, onD
       avatar.face("left");
       press.anchorX = event.clientX;
     } else if ((avatar.facing === "right" && dx > 0) || (avatar.facing === "left" && dx < 0)) {
-      press.anchorX = event.clientX; // sigue en la misma dirección: el ancla la acompaña
+      press.anchorX = event.clientX; // still going in the same direction: the anchor moves along with her
     }
     const pos = clamp(event.clientX + press.offsetX, event.clientY + press.offsetY);
     avatar.setPosition(pos.x, pos.y);
@@ -89,7 +89,7 @@ export function createDrag({ avatar, grabEl, canDrag, clamp, onGrab, onMove, onD
       onDrop?.({ ...avatar.position }, { source: "pointer" });
       return;
     }
-    // Click sin arrastre: ¿es el segundo de un doble click/tap?
+    // Click without dragging: is it the second of a double click/tap?
     const now = performance.now();
     if (now - lastTap < DOUBLE_TAP_MS) {
       lastTap = 0;
@@ -111,7 +111,7 @@ export function createDrag({ avatar, grabEl, canDrag, clamp, onGrab, onMove, onD
     }
   }
 
-  /** Escape durante el arrastre: vuelve a donde estaba. */
+  /** Escape while dragging: goes back to where she was. */
   function cancelDrag() {
     if (!press) return;
     const { dragging, origin, originFacing, id } = press;

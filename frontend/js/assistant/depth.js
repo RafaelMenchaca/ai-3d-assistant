@@ -1,5 +1,5 @@
-// Efectos de profundidad para que el avatar 2D se sienta 3D:
-// inclinación con el mouse, sombra en el piso, escala por distancia y parallax del fondo.
+// Depth effects so the 2D avatar feels 3D:
+// tilt with the mouse, floor shadow, scale by distance and background parallax.
 
 const MAX_TILT_DEG = 6;
 const PARALLAX_PX = 14;
@@ -11,7 +11,7 @@ export function createDepth({ avatar, tiltEl, glowEl, shadowEl, depthEl, reduced
   let zoom = 1;
   let zoomRaf = 0;
 
-  /** Más arriba en la pantalla = más lejos = un poco más pequeño. */
+  /** Higher on the screen = farther away = slightly smaller. */
   function scaleForY(y) {
     const t = Math.min(1, Math.max(0, y / window.innerHeight));
     return 0.88 + 0.12 * t;
@@ -28,7 +28,7 @@ export function createDepth({ avatar, tiltEl, glowEl, shadowEl, depthEl, reduced
     const rect = tiltEl.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    // Normalizado a -1..1 respecto al tamaño de la ventana.
+    // Normalized to -1..1 relative to the window size.
     const nx = Math.max(-1, Math.min(1, (event.clientX - cx) / (window.innerWidth / 2)));
     const ny = Math.max(-1, Math.min(1, (event.clientY - cy) / (window.innerHeight / 2)));
     target = { rx: -ny * MAX_TILT_DEG, ry: nx * MAX_TILT_DEG };
@@ -40,7 +40,7 @@ export function createDepth({ avatar, tiltEl, glowEl, shadowEl, depthEl, reduced
     if (!raf) raf = requestAnimationFrame(tick);
   }
 
-  // Interpolación suave; se detiene sola cuando llega al objetivo.
+  // Smooth interpolation; stops on its own when it reaches the target.
   function tick() {
     current.rx += (target.rx - current.rx) * 0.12;
     current.ry += (target.ry - current.ry) * 0.12;
@@ -55,7 +55,7 @@ export function createDepth({ avatar, tiltEl, glowEl, shadowEl, depthEl, reduced
 
   avatar.scaleForY = (y) => (reducedMotion ? 1 : scaleForY(y)) * zoom;
 
-  /** Agranda o achica al avatar con una transición suave (para el escenario del scroll). */
+  /** Enlarges or shrinks the avatar with a smooth transition (for the scroll stage). */
   function setZoom(value, duration = 700) {
     cancelAnimationFrame(zoomRaf);
     const from = zoom;

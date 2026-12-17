@@ -1,11 +1,11 @@
-// Carga del manifest y de los frames del avatar.
-// Si falta un frame (o una animación completa), se usa el placeholder dibujado en canvas.
+// Loads the manifest and the avatar frames.
+// If a frame (or a whole animation) is missing, the placeholder drawn on canvas is used.
 
-/** Carga manifest.json y resuelve basePath relativo a la ubicación del manifest. */
+/** Loads manifest.json and resolves basePath relative to the manifest's location. */
 export async function loadManifest(manifestUrl) {
   const absoluteUrl = new URL(manifestUrl, document.baseURI);
   const res = await fetch(absoluteUrl);
-  if (!res.ok) throw new Error(`No se pudo cargar el manifest (${res.status}): ${absoluteUrl}`);
+  if (!res.ok) throw new Error(`Could not load the manifest (${res.status}): ${absoluteUrl}`);
   const manifest = await res.json();
   const base = new URL(manifest.basePath || "frames", absoluteUrl).href.replace(/\/?$/, "/");
   return { ...manifest, baseUrl: base };
@@ -15,8 +15,8 @@ const pad = (n) => String(n).padStart(4, "0");
 
 export class FrameStore {
   /**
-   * @param {object} manifest  manifest ya cargado (con baseUrl)
-   * @param {{ width: number, height: number }} target  tamaño en píxeles al que se decodifican los frames
+   * @param {object} manifest  manifest already loaded (with baseUrl)
+   * @param {{ width: number, height: number }} target  size in pixels the frames are decoded to
    */
   constructor(manifest, target) {
     this.manifest = manifest;
@@ -35,7 +35,7 @@ export class FrameStore {
     return `${this.manifest.baseUrl}${name}/${name}_${pad(index + 1)}.${ext}`;
   }
 
-  /** Frame listo para dibujar, o null si hay que usar el placeholder. */
+  /** Frame ready to draw, or null if the placeholder must be used. */
   get(name, index) {
     return this.cache.get(name)?.[index] ?? null;
   }
@@ -44,12 +44,12 @@ export class FrameStore {
     return this.cache.has(name);
   }
 
-  /** true si la animación tiene al menos un frame real. */
+  /** true if the animation has at least one real frame. */
   hasRealFrames(name) {
     return (this.cache.get(name) || []).some(Boolean);
   }
 
-  /** Carga una animación (una sola vez). Nunca falla: lo que no carga queda como placeholder. */
+  /** Loads an animation (only once). Never fails: whatever doesn't load stays as placeholder. */
   ensure(name) {
     if (this.cache.has(name)) return Promise.resolve();
     if (!this.pending.has(name)) {
@@ -66,7 +66,7 @@ export class FrameStore {
   async #load(name) {
     const total = this.count(name);
     const frames = new Array(total).fill(null);
-    // Si el primer frame no existe, toda la animación es placeholder (evita cientos de 404).
+    // If the first frame doesn't exist, the whole animation is placeholder (avoids hundreds of 404s).
     frames[0] = await this.#fetchBitmap(this.frameUrl(name, 0));
     if (!frames[0]) return frames;
     const rest = await Promise.all(
@@ -81,7 +81,7 @@ export class FrameStore {
       const res = await fetch(url);
       if (!res.ok) return null;
       const blob = await res.blob();
-      // Se decodifica ya al tamaño de pantalla para no guardar imágenes enormes en memoria.
+      // Decoded right at the on-screen size to avoid keeping huge images in memory.
       return await createImageBitmap(blob, {
         resizeWidth: this.target.width,
         resizeHeight: this.target.height,

@@ -1,5 +1,5 @@
-// Revisa frontend/avatar/frames contra frontend/avatar/manifest.json.
-// Uso: npm run check-frames
+// Checks frontend/avatar/frames against frontend/avatar/manifest.json.
+// Usage: npm run check-frames
 import { readFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -12,7 +12,7 @@ const framesDir = join(AVATAR_DIR, manifest.basePath || "frames");
 const ext = manifest.format || "webp";
 const expected = manifest.frameSize || { width: 768, height: 1024 };
 
-/** Lee ancho y alto de un PNG o WebP sin dependencias. */
+/** Reads width and height of a PNG or WebP without dependencies. */
 function imageSize(buf) {
   if (buf.toString("ascii", 1, 4) === "PNG") {
     return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
@@ -30,8 +30,8 @@ function imageSize(buf) {
 }
 
 let problems = 0;
-console.log(`Frames en ${framesDir}`);
-console.log(`Formato esperado: .${ext}, ${expected.width} x ${expected.height}\n`);
+console.log(`Frames in ${framesDir}`);
+console.log(`Expected format: .${ext}, ${expected.width} x ${expected.height}\n`);
 
 for (const [name, anim] of Object.entries(manifest.animations)) {
   const dir = join(framesDir, name);
@@ -39,7 +39,7 @@ for (const [name, anim] of Object.entries(manifest.animations)) {
   const present = existsSync(dir) ? (await readdir(dir)).filter((f) => !f.startsWith(".")) : [];
 
   if (present.length === 0) {
-    console.log(`  ${name.padEnd(6)} placeholder (sin imágenes, ${anim.frames} esperadas)`);
+    console.log(`  ${name.padEnd(6)} placeholder (no images, ${anim.frames} expected)`);
     continue;
   }
   const missing = wanted.filter((f) => !present.includes(f));
@@ -47,24 +47,24 @@ for (const [name, anim] of Object.entries(manifest.animations)) {
   const wrongSize = [];
   for (const file of wanted.filter((f) => present.includes(f))) {
     const size = imageSize(await readFile(join(dir, file)));
-    if (!size) wrongSize.push(`${file} (formato no reconocido)`);
+    if (!size) wrongSize.push(`${file} (unrecognized format)`);
     else if (size.width !== expected.width || size.height !== expected.height) {
       wrongSize.push(`${file} (${size.width} x ${size.height})`);
     }
   }
   const ok = !missing.length && !extra.length && !wrongSize.length;
-  console.log(`  ${name.padEnd(6)} ${ok ? "OK" : "REVISAR"} (${anim.frames - missing.length}/${anim.frames})`);
-  if (missing.length) console.log(`         faltan: ${missing.join(", ")}`);
-  if (extra.length) console.log(`         sobran: ${extra.join(", ")}`);
-  if (wrongSize.length) console.log(`         tamaño distinto: ${wrongSize.join(", ")}`);
+  console.log(`  ${name.padEnd(6)} ${ok ? "OK" : "CHECK"} (${anim.frames - missing.length}/${anim.frames})`);
+  if (missing.length) console.log(`         missing: ${missing.join(", ")}`);
+  if (extra.length) console.log(`         extra: ${extra.join(", ")}`);
+  if (wrongSize.length) console.log(`         wrong size: ${wrongSize.join(", ")}`);
   if (!ok) problems++;
 }
 
 const anchor = manifest.handAnchor;
 if (anchor && (anchor.x > expected.width || anchor.y > expected.height)) {
-  console.log(`\n  handAnchor (${anchor.x}, ${anchor.y}) está fuera del frame.`);
+  console.log(`\n  handAnchor (${anchor.x}, ${anchor.y}) is outside the frame.`);
   problems++;
 }
 
-console.log(problems ? `\n${problems} problema(s) encontrados.` : "\nTodo en orden.");
+console.log(problems ? `\n${problems} problem(s) found.` : "\nAll good.");
 process.exitCode = problems ? 1 : 0;

@@ -1,4 +1,4 @@
-// Panel de depuración (solo con ?debug en la URL).
+// Debug panel (only with ?debug in the URL).
 
 export function createDebugPanel({ avatar, manifest, frames, goHome }) {
   const panel = document.createElement("aside");
@@ -79,7 +79,7 @@ export function createDebugPanel({ avatar, manifest, frames, goHome }) {
     avatar.scrub(Number(event.target.value));
   });
 
-  // Click en la página mientras se elige un punto.
+  // Click on the page while picking a point.
   const onPick = async (event) => {
     if (!clickMode || panel.contains(event.target)) return;
     event.preventDefault();
@@ -97,7 +97,7 @@ export function createDebugPanel({ avatar, manifest, frames, goHome }) {
       avatar.play("idle");
       return;
     }
-    // Señalar y tocar: el dedo debe quedar sobre el punto.
+    // Point and tap: the finger must land on the point.
     const facing = x < avatar.position.x ? "left" : "right";
     avatar.face(facing);
     const feet = avatar.feetForHandAt(x, y, facing);

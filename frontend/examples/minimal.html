@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Asistente · ejemplo mínimo</title>
-    <!-- 1. Estilos de la asistente -->
+    <!-- 1. Assistant styles -->
     <link rel="stylesheet" href="../css/assistant.css" />
     <style>
       body { font-family: system-ui, sans-serif; margin: 0; padding: 3rem; background: #fafafa; }
@@ -14,7 +14,7 @@
     </style>
   </head>
   <body>
-    <!-- 2. Marca las secciones que puede explicar (data-aiko) y lo que puede tocar (data-ai-id) -->
+    <!-- 2. Mark the sections she can explain (data-aiko) and what she can touch (data-ai-id) -->
     <section id="intro" data-aiko="Una página sin nada de la demo: solo la asistente y unos botones.">
       <h1>Ejemplo mínimo</h1>
       <p>Página sin nada de la demo: solo la asistente y dos botones marcados con <code>data-ai-id</code>.</p>
@@ -27,7 +27,7 @@
       <p id="out"></p>
     </section>
 
-    <!-- Sin data-aiko: se presenta con su título ("Aquí está Controles.") -->
+    <!-- Without data-aiko: it is introduced by its heading ("Aquí está Controles.") -->
     <section>
       <h2>Controles</h2>
       <button id="tour">Recorrido</button>
@@ -35,7 +35,7 @@
       <button id="remove">Quitar asistente</button>
     </section>
 
-    <!-- 3. Contenedor -->
+    <!-- 3. Container -->
     <div id="assistant"></div>
 
     <script type="module">

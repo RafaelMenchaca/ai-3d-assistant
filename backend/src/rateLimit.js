@@ -1,4 +1,4 @@
-// Rate limit muy simple en memoria: N peticiones por minuto por IP.
+// Very simple in-memory rate limit: N requests per minute per IP.
 export function rateLimit({ max = 20, windowMs = 60_000 } = {}) {
   const hits = new Map();
   setInterval(() => hits.clear(), windowMs).unref();

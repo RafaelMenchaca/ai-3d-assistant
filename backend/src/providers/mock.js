@@ -1,5 +1,5 @@
-// Proveedor de prueba: responde sin llamar a ninguna IA (AI_PROVIDER=mock).
-// Útil para probar la interfaz sin clave ni costo.
+// Test provider: replies without calling any AI (AI_PROVIDER=mock).
+// Useful for testing the interface without a key or cost.
 
 const replies = [
   { text: "¡Hola! Soy la asistente de prueba. Todavía no tengo IA conectada, pero ya puedo hablar en globos.", emotion: "happy" },
@@ -18,13 +18,13 @@ export async function chat({ messages, elements = [], sections = [] }) {
   await new Promise((r) => setTimeout(r, 700));
   const last = normalize(messages.at(-1)?.content || "");
 
-  // Recorrido simulado: describe cada sección con su propia descripción.
+  // Simulated tour: describes each section with its own description.
   if (sections.length && TOUR_REQUEST.test(last)) {
     const steps = sections.map((s) => ({ id: s.id, text: s.description || `Aquí está ${s.title}.` }));
     return { text: "¡Claro! Te enseño la página.", emotion: "happy", calls: [{ name: "tour_page", args: { steps } }] };
   }
 
-  // Acciones simuladas por palabras clave, para probar la Fase 4 sin IA.
+  // Simulated actions by keyword, to test Phase 4 without AI.
   const target = elements.find((e) => {
     const words = normalize(`${e.id} ${e.label}`).split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !GENERIC.has(w));
     return words.some((w) => last.includes(w));

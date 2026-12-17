@@ -1,9 +1,9 @@
-// Animación de "tocar" elementos de la página: ir, señalar, tocar y volver.
+// Animation for "tapping" page elements: go, point, tap and come back.
 import { isInViewport, isUsable } from "./actions.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Espera a que termine un scroll suave (o un tiempo máximo). */
+/** Waits for a smooth scroll to finish (or a maximum time). */
 function waitForScrollEnd(timeout = 1500) {
   return new Promise((resolve) => {
     let last = window.scrollY;
@@ -36,8 +36,8 @@ function ripple(x, y) {
 
 /**
  * @param {object} opts
- * @param {(x: number, y: number) => { x: number, y: number }} [opts.clamp]  límite de los pies
- *   (solo lo usa presentSection, para que el recorrido no la saque de la pantalla)
+ * @param {(x: number, y: number) => { x: number, y: number }} [opts.clamp]  limit for the feet
+ *   (only used by presentSection, so the tour doesn't take her off the screen)
  */
 export function createPointer({ avatar, reducedMotion = false, onBusyChange, clamp }) {
   const behavior = reducedMotion ? "auto" : "smooth";
@@ -48,12 +48,12 @@ export function createPointer({ avatar, reducedMotion = false, onBusyChange, cla
     await waitForScrollEnd();
   }
 
-  /** Mueve al avatar para que la punta de su dedo quede sobre el centro del elemento. */
+  /** Moves the avatar so her fingertip lands on the center of the element. */
   function approach(el) {
     return approachPoint(() => center(el));
   }
 
-  /** Igual que approach, pero hacia un punto que se recalcula cada frame (y con límite opcional). */
+  /** Same as approach, but toward a point recalculated every frame (and with an optional limit). */
   async function approachPoint(getPoint, limit) {
     const target = getPoint();
     const facing = target.x < avatar.position.x ? "left" : "right";
@@ -61,7 +61,7 @@ export function createPointer({ avatar, reducedMotion = false, onBusyChange, cla
     avatar.isHome = false;
     await avatar.moveTo(0, 0, {
       duration: reducedMotion ? 0 : 850,
-      // El destino se recalcula cada frame por si la página se mueve.
+      // The destination is recalculated every frame in case the page moves.
       follow: () => {
         const c = getPoint();
         const feet = avatar.feetForHandAt(c.x, c.y, facing);
@@ -71,8 +71,8 @@ export function createPointer({ avatar, reducedMotion = false, onBusyChange, cla
   }
 
   /**
-   * Recorrido: deja la sección arriba de la pantalla, camina a su título, la resalta y la señala.
-   * Devuelve una función que quita el resaltado.
+   * Tour: brings the section to the top of the screen, walks to its heading, highlights it and points at it.
+   * Returns a function that removes the highlight.
    */
   async function presentSection(el) {
     onBusyChange?.(true);
@@ -80,7 +80,7 @@ export function createPointer({ avatar, reducedMotion = false, onBusyChange, cla
       const fits = el.getBoundingClientRect().height <= window.innerHeight * 0.85;
       el.scrollIntoView({ behavior, block: fits ? "center" : "start", inline: "nearest" });
       await waitForScrollEnd(2000);
-      // El primer h1–h3 visible de adentro; si no hay, un punto arriba a la izquierda de la sección.
+      // The first visible h1–h3 inside; if there is none, a point at the top left of the section.
       const heading = [...el.querySelectorAll("h1, h2, h3")].find(
         (h) => isUsable(h) && isInViewport(h, 40) && getComputedStyle(h).opacity !== "0"
       );
@@ -121,7 +121,7 @@ export function createPointer({ avatar, reducedMotion = false, onBusyChange, cla
       el.classList.add("aia-highlight");
       await avatar.play("point");
 
-      // Tap: en el frame de contacto se hace el click real.
+      // Tap: the real click happens on the contact frame.
       const contactFrame = avatar.animation("tap")?.contactFrame ?? 4;
       let clicked = false;
       const doClick = () => {
@@ -138,7 +138,7 @@ export function createPointer({ avatar, reducedMotion = false, onBusyChange, cla
       });
       await avatar.play("tap");
       off();
-      doClick(); // por si el frame de contacto no se vio (pestaña en segundo plano)
+      doClick(); // in case the contact frame was never shown (background tab)
 
       el.classList.remove("aia-highlight");
       await avatar.play("happy");

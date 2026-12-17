@@ -1,5 +1,5 @@
-// Secciones que la asistente puede explicar en un recorrido.
-// No es scraping: solo lee el DOM de esta misma página y arma una lista corta.
+// Sections the assistant can explain on a tour.
+// This is not scraping: it only reads this page's own DOM and builds a short list.
 import { ASSISTANT_SELECTOR, isUsable, isInViewport } from "./actions.js";
 
 const MAX_SECTIONS = 10;
@@ -11,7 +11,7 @@ const clip = (text, max) => {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 };
 
-/** data-aiko-title, si no el primer h1–h3, si no aria-label, si no el id. */
+/** data-aiko-title, otherwise the first h1–h3, otherwise aria-label, otherwise the id. */
 function sectionTitle(el) {
   const heading = el.querySelector("h1, h2, h3");
   return (
@@ -22,7 +22,7 @@ function sectionTitle(el) {
   );
 }
 
-/** Id estable: data-ai-id, si no su id, si no uno generado (aiko-1, aiko-2…). Se guarda en data-aiko-id. */
+/** Stable id: data-ai-id, otherwise its id, otherwise a generated one (aiko-1, aiko-2…). Saved in data-aiko-id. */
 function sectionId(el) {
   let id = el.dataset.aiId || el.id || el.dataset.aikoId;
   if (!id) {
@@ -35,14 +35,14 @@ function sectionId(el) {
 }
 
 /**
- * Secciones en orden del documento: todo [data-aiko] y, de respaldo, los <section> sin data-aiko.
+ * Sections in document order: every [data-aiko] and, as a fallback, the <section>s without data-aiko.
  * @returns {Array<{ id: string, title: string, description: string | null, top: number, visible: boolean }>}
  */
 export function scanSections(root = document) {
   const chosen = [];
   for (const el of root.querySelectorAll("[data-aiko], section:not([data-aiko])")) {
     if (el.closest("[data-aiko-skip]") || el.closest(ASSISTANT_SELECTOR) || !isUsable(el)) continue;
-    // Solo el nivel de arriba: lo que está dentro de una sección ya elegida no cuenta.
+    // Top level only: whatever is inside an already chosen section doesn't count.
     if (chosen.some((c) => c.el.contains(el))) continue;
     const description = clip(el.dataset.aiko, MAX_DESCRIPTION) || null;
     const title = sectionTitle(el);
@@ -64,7 +64,7 @@ export function scanSections(root = document) {
   });
 }
 
-/** Lo que dice en cada sección cuando no hay IA: la descripción o "Aquí está {título}.". */
+/** What she says in each section when there is no AI: the description or "Aquí está {título}.". */
 export function sectionText(section) {
   return section.description || `Aquí está ${section.title}.`;
 }
