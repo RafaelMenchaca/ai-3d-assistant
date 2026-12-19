@@ -31,7 +31,7 @@ Proyecto personal de portafolio. Especificación completa por fases en [docs/SPE
 
 ## 1. Instalar y correr en local
 
-Requisitos: **Node.js 20 o superior** (`node -v`) y Git. Funciona en Windows, macOS y Linux.
+Requisitos: **Node.js 22 o superior** (`node -v`) y Git. Funciona en Windows, macOS y Linux.
 
 ```bash
 git clone https://github.com/RafaelMenchaca/ai-3d-assistant.git
@@ -68,7 +68,7 @@ La clave de IA vive **solo** en `backend/.env`; nunca llega al navegador y ese a
 | `TTS_VOICE` | Voz de OpenAI: `marin`, `cedar`, `coral`, `nova`, `shimmer`… | `marin` |
 | `TTS_INSTRUCTIONS` | Estilo de la voz (opcional). | voz alegre de anime |
 | `STT_MODEL` | Micrófono (voz a texto). | `gpt-transcribe` |
-| `RATE_LIMIT_PER_MINUTE` | Mensajes por minuto por IP. | `20` |
+| `RATE_LIMIT_PER_MINUTE` | Mensajes de chat por minuto por IP (la voz y el micrófono tienen el doble). | `20` |
 | `PORT` | Puerto del backend. | `3000` |
 | `CORS_ORIGINS` | Dominios extra permitidos (para cuando se despliegue). | (vacía) |
 

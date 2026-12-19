@@ -110,8 +110,9 @@
 @media (hover: none) {
   .aia-hide { opacity: 0.55; width: 24px; height: 24px; font-size: 0.95rem; }
 }
+/* Hidden while dragging and during actions, except on a tour: there "–" cuts it short */
 .aia-root.is-dragging .aia-hide,
-.aia-root.is-locked .aia-hide { opacity: 0; pointer-events: none; }
+.aia-root.is-locked:not(.is-touring) .aia-hide { opacity: 0; pointer-events: none; }
 
 /* Farewell: fades out and shrinks toward her feet (opacity/scale, not transform: avatar.js and depth.js use it) */
 .aia-depth { transition: transform 0.2s ease-out, opacity 0.4s ease, scale 0.4s ease; }

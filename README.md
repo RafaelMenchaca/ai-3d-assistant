@@ -31,7 +31,7 @@ Personal portfolio project. Full specification, by phases, in [docs/SPEC.md](doc
 
 ## 1. Install and run locally
 
-Requirements: **Node.js 20 or higher** (`node -v`) and Git. Works on Windows, macOS and Linux.
+Requirements: **Node.js 22 or higher** (`node -v`) and Git. Works on Windows, macOS and Linux.
 
 ```bash
 git clone https://github.com/RafaelMenchaca/ai-3d-assistant.git
@@ -68,7 +68,7 @@ The AI key lives **only** in `backend/.env`; it never reaches the browser, and t
 | `TTS_VOICE` | OpenAI voice: `marin`, `cedar`, `coral`, `nova`, `shimmer`… | `marin` |
 | `TTS_INSTRUCTIONS` | Voice style (optional). | cheerful anime voice |
 | `STT_MODEL` | Microphone (speech to text). | `gpt-transcribe` |
-| `RATE_LIMIT_PER_MINUTE` | Messages per minute per IP. | `20` |
+| `RATE_LIMIT_PER_MINUTE` | Chat messages per minute per IP (voice and microphone get twice as many). | `20` |
 | `PORT` | Backend port. | `3000` |
 | `CORS_ORIGINS` | Extra allowed domains (for when you deploy). | (empty) |
 

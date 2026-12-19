@@ -34,8 +34,12 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, provider: PROVIDER, hasKey: Boolean(process.env.OPENAI_API_KEY) });
 });
 
-app.use("/api", rateLimit({ max: Number(process.env.RATE_LIMIT_PER_MINUTE) || 20 }), chatRouter);
-app.use("/api", rateLimit({ max: (Number(process.env.RATE_LIMIT_PER_MINUTE) || 20) * 2 }), voiceRouter);
+// Separate counters: chat gets RATE_LIMIT_PER_MINUTE, voice and microphone get twice that.
+const chatLimit = Number(process.env.RATE_LIMIT_PER_MINUTE) || 20;
+app.use("/api/chat", rateLimit({ max: chatLimit }));
+app.use(["/api/tts", "/api/stt"], rateLimit({ max: chatLimit * 2 }));
+app.use("/api", chatRouter);
+app.use("/api", voiceRouter);
 
 // Unknown route inside /api
 app.use("/api", (_req, res) => {

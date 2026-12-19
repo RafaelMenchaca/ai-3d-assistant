@@ -232,6 +232,8 @@ export function createAssistant(options = {}) {
 
   function updateLock() {
     root.classList.toggle("is-locked", runningActions || Boolean(story?.active));
+    // On a tour the "–" button stays available to cut it short.
+    root.classList.toggle("is-touring", runningActions && touring);
   }
 
   const ready = (async () => {
@@ -540,6 +542,7 @@ export function createAssistant(options = {}) {
         document.removeEventListener("keydown", onTourKey);
         clearTouring();
         touring = false;
+        updateLock(); // hides "–" again while she walks back home
       }
       story?.resume();
       if (!story?.active) {
