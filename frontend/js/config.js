@@ -1,19 +1,19 @@
-// Configuración del frontend: dónde vive la API.
+// Frontend configuration: where the API lives.
 //
-// apiBase se decide así, en este orden:
-//   1. ?offline en la URL             → null (para probar en local el modo sin servidor).
-//   2. localhost o 127.0.0.1          → el backend local (npm run dev).
-//   3. <meta name="aia-api-base" …>   → esa URL, cuando el backend viva en un dominio:
-//        <meta name="aia-api-base" content="https://api.tu-dominio.com/api" />
-//      (agrega también el dominio de la página a CORS_ORIGINS en backend/.env).
-//   4. Cualquier otro sitio           → null: sitio estático, responde js/demo/local-brain.js.
+// apiBase is decided like this, in this order:
+//   1. ?offline in the URL            → null (to test the serverless mode locally).
+//   2. localhost or 127.0.0.1         → the local backend (npm run dev).
+//   3. <meta name="aia-api-base" …>   → that URL, when the backend lives on a domain:
+//        <meta name="aia-api-base" content="https://api.your-domain.com/api" />
+//      (also add the page's domain to CORS_ORIGINS in backend/.env).
+//   4. Any other site                 → null: static site, js/demo/local-brain.js replies.
 const LOCAL_API = "http://localhost:3000/api";
 
 function resolveApiBase() {
   if (new URLSearchParams(location.search).has("offline")) return null;
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
-    // Si la página misma se sirve en el puerto del backend (por ejemplo con `npx serve`),
-    // ahí no puede estar la API: se trata como sitio estático.
+    // If the page itself is served on the backend's port (for example with `npx serve`),
+    // the API can't be there: it is treated as a static site.
     return location.port === new URL(LOCAL_API).port ? null : LOCAL_API;
   }
   const meta = document.querySelector('meta[name="aia-api-base"]')?.content.trim();

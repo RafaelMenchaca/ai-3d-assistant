@@ -1,4 +1,4 @@
-// Personalidad de la asistente. Edita este texto para cambiar cómo habla.
+// The assistant's personality. Edit this text to change how she talks.
 
 export const persona = {
   name: "Aiko",

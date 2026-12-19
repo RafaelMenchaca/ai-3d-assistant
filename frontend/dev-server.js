@@ -1,5 +1,5 @@
-// Servidor estático mínimo para desarrollo local, sin dependencias.
-// Uso: npm run dev  (o: node dev-server.js 5173)
+// Minimal static server for local development, with no dependencies.
+// Usage: npm run dev  (or: node dev-server.js 5173)
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
@@ -43,13 +43,13 @@ createServer(async (req, res) => {
 })
   .on("error", (err) => {
     if (err.code === "EADDRINUSE") {
-      console.error(`El puerto ${PORT} ya está en uso: probablemente ya tienes otro "npm run dev" abierto.`);
-      console.error("Ciérralo (Ctrl+C en esa terminal) o usa esa misma ventana.");
+      console.error(`Port ${PORT} is already in use: you probably have another "npm run dev" open.`);
+      console.error("Close it (Ctrl+C in that terminal) or use that same window.");
     } else {
       console.error(err);
     }
     process.exit(1);
   })
   .listen(PORT, () => {
-    console.log(`Frontend en http://localhost:${PORT}`);
+    console.log(`Frontend at http://localhost:${PORT}`);
   });

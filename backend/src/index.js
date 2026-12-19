@@ -11,7 +11,7 @@ const allowedOrigins = (process.env.CORS_ORIGINS || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
-// En desarrollo se acepta cualquier puerto de localhost / 127.0.0.1 (Live Server, 5173, etc.).
+// In development, any localhost / 127.0.0.1 port is accepted (Live Server, 5173, etc.).
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const app = express();
@@ -19,11 +19,11 @@ const app = express();
 app.use(
   cors({
     origin(origin, callback) {
-      // Permite herramientas sin origen (curl, Postman) y los orígenes configurados.
+      // Allows tools without an origin (curl, Postman) and the configured origins.
       if (!origin || LOCAL_ORIGIN.test(origin) || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      console.warn(`CORS bloqueó el origen ${origin}. Agrégalo a CORS_ORIGINS en backend/.env`);
+      console.warn(`CORS blocked the origin ${origin}. Add it to CORS_ORIGINS in backend/.env`);
       return callback(new Error(`Origen no permitido por CORS: ${origin}`));
     },
   })
@@ -34,15 +34,19 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, provider: PROVIDER, hasKey: Boolean(process.env.OPENAI_API_KEY) });
 });
 
-app.use("/api", rateLimit({ max: Number(process.env.RATE_LIMIT_PER_MINUTE) || 20 }), chatRouter);
-app.use("/api", rateLimit({ max: (Number(process.env.RATE_LIMIT_PER_MINUTE) || 20) * 2 }), voiceRouter);
+// Separate counters: chat gets RATE_LIMIT_PER_MINUTE, voice and microphone get twice that.
+const chatLimit = Number(process.env.RATE_LIMIT_PER_MINUTE) || 20;
+app.use("/api/chat", rateLimit({ max: chatLimit }));
+app.use(["/api/tts", "/api/stt"], rateLimit({ max: chatLimit * 2 }));
+app.use("/api", chatRouter);
+app.use("/api", voiceRouter);
 
-// Ruta desconocida dentro de /api
+// Unknown route inside /api
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "not_found", message: "Esa ruta de la API no existe." });
 });
 
-// Errores en JSON, con mensajes amables para mostrar en el globo.
+// Errors as JSON, with friendly messages to show in the bubble.
 app.use((err, _req, res, _next) => {
   const { status, code, message } = describeError(err);
   if (status >= 500) console.error(`[api] ${code}:`, err.message);
@@ -63,7 +67,7 @@ function describeError(err) {
   if (err.type === "entity.too.large") {
     return { status: 413, code: "too_large", message: "Ese mensaje es demasiado largo para mí." };
   }
-  // Errores del SDK de OpenAI
+  // OpenAI SDK errors
   if (err.status === 401) {
     return { status: 502, code: "invalid_api_key", message: "Mi clave de IA no funciona. Revisa OPENAI_API_KEY en backend/.env." };
   }
@@ -83,12 +87,12 @@ function describeError(err) {
 }
 
 const server = app.listen(PORT, () => {
-  console.log(`API lista en http://localhost:${PORT}  (prueba /api/health)`);
-  console.log(`CORS: cualquier localhost${allowedOrigins.length ? ` + ${allowedOrigins.join(", ")}` : ""}`);
+  console.log(`API ready at http://localhost:${PORT}  (try /api/health)`);
+  console.log(`CORS: any localhost${allowedOrigins.length ? ` + ${allowedOrigins.join(", ")}` : ""}`);
 });
 server.on("error", (err) => {
   if (err.code === "EADDRINUSE") {
-    console.error(`El puerto ${PORT} ya está en uso. Cierra la otra app o cambia PORT en backend/.env (y apiBase en frontend/js/config.js).`);
+    console.error(`Port ${PORT} is already in use. Close the other app or change PORT in backend/.env (and apiBase in frontend/js/config.js).`);
   } else {
     console.error(err);
   }

@@ -6,7 +6,7 @@ const root = document.documentElement;
 const THEME_KEY = "demo-theme";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Tema claro/oscuro
+// Light/dark theme
 function setTheme(theme) {
   root.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#13111f" : "#f6f4ff";
@@ -19,12 +19,12 @@ document.querySelector("#btn-theme").addEventListener("click", () => {
   localStorage.setItem(THEME_KEY, root.dataset.theme);
 });
 
-// Sorpresa: confeti simple con emojis
+// Surprise: simple emoji confetti
 const surprise = document.querySelector("#surprise");
 document.querySelector("#btn-surprise").addEventListener("click", () => {
   surprise.hidden = false;
   const pieces = ["🎉", "✨", "🎊", "⭐", "💫"];
-  // Con movimiento reducido no cae confeti: solo aparece el mensaje.
+  // With reduced motion no confetti falls: only the message appears.
   for (let i = 0; i < (reducedMotion ? 0 : 30); i++) {
     const piece = document.createElement("span");
     piece.className = "confetti";
@@ -38,11 +38,11 @@ document.querySelector("#btn-surprise").addEventListener("click", () => {
   surprise._timer = setTimeout(() => (surprise.hidden = true), 2000);
 });
 
-// Modal de contacto
+// Contact modal
 const modal = document.querySelector("#contact-modal");
 document.querySelector("#btn-contact").addEventListener("click", () => modal.showModal());
 
-// Estado del backend. Sin él la página funciona igual, con el cerebro local.
+// Backend status. Without it the page works the same, with the local brain.
 const status = document.querySelector("#api-status");
 if (config.apiBase === null) {
   status.textContent = "Modo demo (sin servidor)";
@@ -60,7 +60,7 @@ if (config.apiBase === null) {
     });
 }
 
-// Textos de la sección de scroll: cambian según el progreso del giro.
+// Scroll section texts: they change with the turn's progress.
 const captions = [...document.querySelectorAll("[data-story-caption]")];
 const storyBar = document.querySelector("[data-story-bar]");
 function updateStory(progress) {
@@ -70,7 +70,7 @@ function updateStory(progress) {
 }
 updateStory(0);
 
-// Asistente
+// Assistant
 const debug = new URLSearchParams(location.search).has("debug");
 const assistant = createAssistant({
   container: document.querySelector("#assistant"),
@@ -81,16 +81,16 @@ const assistant = createAssistant({
   scrollSection: document.querySelector("#scroll-story"),
   onScrollProgress: updateStory,
 });
-if (debug) window.assistant = assistant; // para probar desde la consola con ?debug
+if (debug) window.assistant = assistant; // to experiment from the console with ?debug
 
-// Demos de la landing: "Dame un tour", botones "Pruébalo" y frases sugeridas.
+// Landing demos: "Dame un tour", "Pruébalo" buttons and suggested phrases.
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const doAction = (name, id) => assistant.runActions([{ name, args: { id } }]);
 
 const demos = {
   tour: () => assistant.tour(),
   bubble: () => {
-    assistant.setAudio(false); // con la voz encendida hablaría en vez de mostrar el globo
+    assistant.setAudio(false); // with the voice on she would speak instead of showing the bubble
     return assistant.say("¡Así platico! Mis globos parecen de cómic y se escriben letra por letra.");
   },
   voice: () => {
@@ -111,11 +111,11 @@ const demos = {
 const demoButtons = [...document.querySelectorAll("[data-demo], [data-ask]")];
 let demoRunning = false;
 
-/** Corre una demo a la vez: los clicks mientras Aiko está ocupada se ignoran. */
+/** Runs one demo at a time: clicks while Aiko is busy are ignored. */
 async function runDemo(demo) {
   if (demoRunning || assistant.busy) return;
   demoRunning = true;
-  // aria-disabled (y no disabled) para que el botón no pierda el foco del teclado.
+  // aria-disabled (and not disabled) so the button doesn't lose keyboard focus.
   demoButtons.forEach((button) => button.setAttribute("aria-disabled", "true"));
   try {
     await assistant.ready;

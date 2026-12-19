@@ -1,5 +1,5 @@
-// Personaje placeholder estilo cartoon/anime dibujado en canvas.
-// Se usa cuando no existen los frames reales. Coordenadas en el espacio del frame (768 x 1024).
+// Cartoon/anime-style placeholder character drawn on canvas.
+// Used when the real frames don't exist. Coordinates in frame space (768 x 1024).
 
 const W = 768;
 const H = 1024;
@@ -33,11 +33,11 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const lerpPoint = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-/** Calcula la pose del personaje para una animación y un frame. */
+/** Calculates the character's pose for an animation and a frame. */
 export function getPose(name, index, total, handAnchor) {
   const n = Math.max(1, total);
-  const t = n > 1 ? index / (n - 1) : 1; // 0..1 (animaciones de una vez)
-  const c = index / n; // 0..1 cíclico (loops)
+  const t = n > 1 ? index / (n - 1) : 1; // 0..1 (one-shot animations)
+  const c = index / n; // 0..1 cyclic (loops)
   const breathe = Math.sin(c * TAU);
 
   const pose = {
@@ -46,14 +46,14 @@ export function getPose(name, index, total, handAnchor) {
     headTilt: 0,
     eyeX: 0,
     eyeY: 0,
-    blink: 0, // 0 abiertos, 1 cerrados
+    blink: 0, // 0 open, 1 closed
     happyEyes: false,
-    mouth: 0, // apertura 0..1
+    mouth: 0, // opening 0..1
     smile: 0.6,
     handL: { ...REST_L },
     handR: { ...REST_R },
     pointing: false,
-    turn: 0, // ángulo en radianes
+    turn: 0, // angle in radians
   };
 
   switch (name) {
@@ -101,12 +101,12 @@ export function getPose(name, index, total, handAnchor) {
       const k = easeOut(t);
       const target = { x: handAnchor.x, y: handAnchor.y };
       const mid = { x: lerp(REST_R.x, target.x, 0.5) + 40, y: lerp(REST_R.y, target.y, 0.5) + 30 };
-      // Curva suave del reposo al punto de destino.
+      // Smooth curve from rest to the target point.
       const a = lerpPoint(REST_R, mid, k);
       const b = lerpPoint(mid, target, k);
       pose.handR = lerpPoint(a, b, k);
       pose.pointing = k > 0.4;
-      pose.bob = 0; // quieto para que la punta del dedo caiga exacto en handAnchor
+      pose.bob = 0; // still, so the fingertip lands exactly on handAnchor
       pose.eyeX = 18 * k;
       pose.headTilt = -0.04 * k;
       pose.smile = 0.8;
@@ -145,7 +145,7 @@ export function getPose(name, index, total, handAnchor) {
   return pose;
 }
 
-/** Codo por cinemática inversa simple (dos segmentos de igual largo). */
+/** Elbow by simple inverse kinematics (two segments of equal length). */
 function elbowFor(shoulder, hand, side) {
   const dx = hand.x - shoulder.x;
   const dy = hand.y - shoulder.y;
@@ -154,7 +154,7 @@ function elbowFor(shoulder, hand, side) {
   const mx = shoulder.x + dx / 2;
   const my = shoulder.y + dy / 2;
   const len = Math.hypot(dx, dy) || 1;
-  // Perpendicular hacia afuera del cuerpo.
+  // Perpendicular pointing away from the body.
   return { x: mx + (-dy / len) * h * side, y: my + (dx / len) * h * side };
 }
 
@@ -162,21 +162,21 @@ function drawArm(ctx, shoulder, hand, side, pointing) {
   const elbow = elbowFor(shoulder, hand, side);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  // Manga
+  // Sleeve
   ctx.strokeStyle = COLORS.outfitDark;
   ctx.lineWidth = 58;
   ctx.beginPath();
   ctx.moveTo(shoulder.x, shoulder.y);
   ctx.lineTo(elbow.x, elbow.y);
   ctx.stroke();
-  // Antebrazo
+  // Forearm
   ctx.strokeStyle = COLORS.skin;
   ctx.lineWidth = 40;
   ctx.beginPath();
   ctx.moveTo(elbow.x, elbow.y);
   ctx.lineTo(hand.x, hand.y);
   ctx.stroke();
-  // Puño de la manga
+  // Sleeve cuff
   ctx.strokeStyle = COLORS.collar;
   ctx.lineWidth = 50;
   ctx.beginPath();
@@ -186,7 +186,7 @@ function drawArm(ctx, shoulder, hand, side, pointing) {
   ctx.stroke();
 
   if (pointing) {
-    // Mano cerrada con el índice extendido: la punta del dedo queda exactamente en `hand`.
+    // Closed hand with the index finger extended: the fingertip lands exactly on `hand`.
     const angle = Math.atan2(hand.y - elbow.y, hand.x - elbow.x);
     const palm = { x: hand.x - Math.cos(angle) * 46, y: hand.y - Math.sin(angle) * 46 };
     ctx.strokeStyle = COLORS.skin;
@@ -256,7 +256,7 @@ function drawEye(ctx, x, y, pose, squash) {
   ellipse(ctx, ix, iy + 6, rx * 0.38, ry * 0.42, COLORS.irisDark);
   ellipse(ctx, ix - rx * 0.3, iy - ry * 0.35, rx * 0.26, ry * 0.2, "#ffffff");
   ellipse(ctx, ix + rx * 0.28, iy + ry * 0.35, rx * 0.12, ry * 0.09, "#ffffff");
-  // Párpado superior / pestañas
+  // Upper eyelid / eyelashes
   ctx.strokeStyle = COLORS.line;
   ctx.lineWidth = 9;
   ctx.lineCap = "round";
@@ -265,17 +265,17 @@ function drawEye(ctx, x, y, pose, squash) {
   ctx.stroke();
 }
 
-// La cabeza se dibuja como una esfera: cada rasgo tiene una "longitud" en la esfera
-// y se proyecta según el ángulo de giro. Así el perfil se ve redondo y no aplastado.
+// The head is drawn as a sphere: each feature has a "longitude" on the sphere
+// and is projected according to the turn angle. That way the profile looks round and not flattened.
 const HEAD_R = 190;
 
-/** Proyecta un punto de la superficie de la cabeza. */
+/** Projects a point on the surface of the head. */
 function project(cx, longitude, turn) {
   const a = turn + longitude;
   return { x: cx + HEAD_R * 0.96 * Math.sin(a), depth: Math.cos(a) };
 }
 
-/** Región de la cara (hemisferio frontal) proyectada en 2D. */
+/** Face region (front hemisphere) projected in 2D. */
 function faceRegionPath(ctx, cx, cy, turn) {
   const s = Math.sin(turn);
   const c = Math.cos(turn);
@@ -283,9 +283,9 @@ function faceRegionPath(ctx, cx, cy, turn) {
   ctx.translate(cx, cy);
   if (s < 0) ctx.scale(-1, 1);
   ctx.beginPath();
-  // Media circunferencia del lado hacia el que mira la cara...
+  // Half circumference on the side the face is looking toward...
   ctx.arc(0, 0, HEAD_R, -Math.PI / 2, Math.PI / 2, false);
-  // ...cerrada por el "terminador": una elipse de ancho R·|cos|.
+  // ...closed by the "terminator": an ellipse of width R·|cos|.
   const rx = Math.max(0.1, HEAD_R * Math.abs(c));
   if (c >= 0) ctx.ellipse(0, 0, rx, HEAD_R, 0, Math.PI / 2, Math.PI * 1.5, false);
   else ctx.ellipse(0, 0, rx, HEAD_R, 0, Math.PI / 2, -Math.PI / 2, true);
@@ -304,14 +304,14 @@ function drawHead(ctx, pose) {
   ctx.rotate(pose.headTilt);
   ctx.translate(-cx, -(cy + 150));
 
-  // Coletas (detrás de la cabeza)
+  // Pigtails (behind the head)
   [-1, 1].forEach((side) => {
     const p = project(cx, side * (Math.PI / 2 + 0.15), turn);
     const x = cx + (p.x - cx) * 1.18;
     ellipse(ctx, x, cy + 110, 44, 122, COLORS.hair, side * 0.15 * Math.max(0.3, Math.abs(facing)));
   });
 
-  // Pelo de atrás y cabeza completa en color pelo
+  // Back hair and full head in hair color
   ellipse(ctx, cx, cy - 12, HEAD_R + 24, HEAD_R + 30, COLORS.hair);
   ctx.fillStyle = COLORS.hair;
   ctx.beginPath();
@@ -321,7 +321,7 @@ function drawHead(ctx, pose) {
   ctx.quadraticCurveTo(cx + 235, cy + 200, cx + 205, cy);
   ctx.fill();
 
-  // Cara (solo la parte visible del hemisferio frontal)
+  // Face (only the visible part of the front hemisphere)
   if (facing > -0.98) {
     ctx.save();
     faceRegionPath(ctx, cx, cy, turn);
@@ -329,17 +329,17 @@ function drawHead(ctx, pose) {
     ctx.fill();
     ctx.clip();
 
-    // Rubor
+    // Blush
     [-1, 1].forEach((side) => {
       const p = project(cx, side * 0.62, turn);
       if (p.depth > 0.1) ellipse(ctx, p.x, cy + 95, 34 * p.depth, 18, COLORS.blush);
     });
-    // Ojos
+    // Eyes
     [-1, 1].forEach((side) => {
       const p = project(cx, side * 0.4, turn);
       if (p.depth > 0.12) drawEye(ctx, p.x, cy + 30, pose, Math.max(0.42, p.depth));
     });
-    // Nariz (se nota más de perfil)
+    // Nose (more noticeable in profile)
     const nose = project(cx, 0, turn);
     if (nose.depth > 0.05 && Math.abs(Math.sin(turn)) > 0.25) {
       ctx.strokeStyle = COLORS.skinShade;
@@ -350,7 +350,7 @@ function drawHead(ctx, pose) {
       ctx.lineTo(nose.x + Math.sign(Math.sin(turn)) * 10, cy + 86);
       ctx.stroke();
     }
-    // Boca
+    // Mouth
     const mouth = project(cx, 0, turn);
     if (mouth.depth > 0.1) {
       const w = Math.max(0.45, mouth.depth);
@@ -372,7 +372,7 @@ function drawHead(ctx, pose) {
     ctx.restore();
   }
 
-  // Flequillo: casquete de pelo arriba y mechones que siguen el giro
+  // Bangs: cap of hair on top and locks that follow the turn
   ctx.save();
   ctx.beginPath();
   ctx.ellipse(cx, cy - 12, HEAD_R + 24, HEAD_R + 30, 0, 0, TAU);
@@ -395,7 +395,7 @@ function drawHead(ctx, pose) {
   }
   ctx.restore();
 
-  // Brillo del pelo
+  // Hair shine
   ctx.strokeStyle = COLORS.hairLight;
   ctx.lineWidth = 12;
   ctx.lineCap = "round";
@@ -403,7 +403,7 @@ function drawHead(ctx, pose) {
   ctx.arc(cx - 40 * facing, cy - 130, 92, Math.PI * 1.15, Math.PI * 1.45);
   ctx.stroke();
 
-  // Pasadores
+  // Hair clips
   [-1, 1].forEach((side) => {
     const p = project(cx, side * 1.12, turn);
     if (p.depth > 0.1) circle(ctx, cx + (p.x - cx) * 1.08, cy - 70, 18, COLORS.shoes);
@@ -413,16 +413,16 @@ function drawHead(ctx, pose) {
 
 function drawBody(ctx, pose) {
   const facing = Math.cos(pose.turn);
-  // De perfil el cuerpo conserva grosor (no se vuelve una línea).
+  // In profile the body keeps its thickness (it doesn't become a line).
   const squash = 0.62 + 0.38 * Math.abs(facing);
   ctx.save();
   ctx.translate(384, 0);
   ctx.scale(squash, 1);
   ctx.translate(-384, 0);
-  // Cuello
+  // Neck
   ctx.fillStyle = COLORS.skinShade;
   ctx.fillRect(354, 500, 60, 70);
-  // Vestido / sudadera
+  // Dress / sweatshirt
   ctx.fillStyle = COLORS.outfit;
   ctx.beginPath();
   ctx.moveTo(300, 560);
@@ -432,7 +432,7 @@ function drawBody(ctx, pose) {
   ctx.closePath();
   ctx.fill();
   if (facing > 0.4) {
-    // Cuello blanco estilo marinero
+    // White sailor-style collar
     ctx.fillStyle = COLORS.collar;
     ctx.beginPath();
     ctx.moveTo(320, 556);
@@ -468,8 +468,8 @@ function drawLegs(ctx, pose) {
 }
 
 /**
- * Dibuja el placeholder en un contexto ya escalado al espacio 768 x 1024.
- * @returns {object} la pose usada
+ * Draws the placeholder in a context already scaled to the 768 x 1024 space.
+ * @returns {object} the pose used
  */
 export function drawPlaceholder(ctx, name, index, total, handAnchor) {
   const pose = getPose(name, index, total, handAnchor);
@@ -487,7 +487,7 @@ export function drawPlaceholder(ctx, name, index, total, handAnchor) {
   return pose;
 }
 
-/** Etiqueta con el nombre de la animación y el número de frame (se dibuja sin voltear). */
+/** Label with the animation name and frame number (drawn without flipping). */
 export function drawPlaceholderLabel(ctx, name, index, total) {
   const text = `${name} ${String(index + 1).padStart(2, "0")}/${total}`;
   ctx.save();

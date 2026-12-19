@@ -9,9 +9,9 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Aiko · Asistente anime con IA" />
     <meta property="og:description" content="Una asistente anime que vive en tu página: platica, señala, hace click y te da un recorrido." />
-    <!-- TODO: agregar og:image (1200 x 630, con URL absoluta) y og:url cuando el sitio tenga dirección. -->
-    <!-- Cuando la API viva en un dominio, descomenta esto (ver js/config.js y la sección 10 del README):
-    <meta name="aia-api-base" content="https://api.tu-dominio.com/api" />
+    <!-- TODO: add og:image (1200 x 630, with an absolute URL) and og:url once the site has an address. -->
+    <!-- When the API lives on a domain, uncomment this (see js/config.js and section 10 of the README):
+    <meta name="aia-api-base" content="https://api.your-domain.com/api" />
     -->
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="css/demo.css" />
@@ -151,7 +151,7 @@
           </article>
         </div>
         <h3 class="snippet-title">Ponla en tu página</h3>
-        <!-- tabindex: para poder desplazar el código con el teclado -->
+        <!-- tabindex: so the code can be scrolled with the keyboard -->
         <pre class="snippet" tabindex="0" role="region" aria-label="Código de ejemplo"><code>&lt;link rel="stylesheet" href="css/assistant.css" /&gt;
 
 &lt;button data-ai-id="contact" data-ai-label="Botón de contacto"&gt;Contacto&lt;/button&gt;
@@ -177,12 +177,12 @@
             <p>Personaje animado en canvas que conversa, toca botones y explica la página. JavaScript puro y Node.js.</p>
             <p><a href="https://github.com/RafaelMenchaca/ai-3d-assistant">Ver el código de Aiko</a></p>
           </article>
-          <!-- TODO: reemplaza esta tarjeta con un proyecto real (nombre, descripción y link). -->
+          <!-- TODO: replace this card with a real project (name, description and link). -->
           <article class="card">
             <h3>Proyecto de ejemplo</h3>
             <p>Aquí va qué problema resuelve, para quién es y con qué está hecho.</p>
           </article>
-          <!-- TODO: reemplaza esta tarjeta con otro proyecto real, o bórrala. -->
+          <!-- TODO: replace this card with another real project, or delete it. -->
           <article class="card">
             <h3>Otro proyecto de ejemplo</h3>
             <p>Aquí va el resultado que lograste y lo que aprendiste al hacerlo.</p>
@@ -193,19 +193,19 @@
       <section class="panel" id="about" data-ai-id="about" data-ai-label="Sección sobre mí"
                data-aiko="Aquí va la presentación de quien hizo esta página.">
         <h2>Sobre mí</h2>
-        <!-- TODO: agrega tu foto, por ejemplo:
+        <!-- TODO: add your photo, for example:
         <img src="img/foto.webp" alt="Foto de TU NOMBRE" width="160" height="160" />
         -->
-        <!-- TODO: reemplaza este texto con tu nombre, a qué te dedicas y qué buscas. -->
+        <!-- TODO: replace this text with your name, what you do and what you are looking for. -->
         <p>Texto de ejemplo: aquí va una presentación corta, qué tipo de proyectos me gustan y en qué estoy trabajando.</p>
-        <!-- TODO: agrega tus links reales (LinkedIn, correo, CV). -->
+        <!-- TODO: add your real links (LinkedIn, email, CV). -->
       </section>
 
       <section class="panel" id="skills" data-ai-id="skills" data-ai-label="Sección de habilidades"
                data-aiko="Las habilidades que se usaron para hacerme: JavaScript, Node.js, canvas, IA y diseño.">
         <h2>Habilidades</h2>
         <p class="panel-lead">Lo que se usó para construir a Aiko.</p>
-        <!-- TODO: ajusta la lista con tus habilidades reales. -->
+        <!-- TODO: adjust the list with your real skills. -->
         <ul class="tags">
           <li>JavaScript</li><li>Node.js</li><li>Canvas</li><li>IA</li><li>Diseño</li>
         </ul>
@@ -220,7 +220,7 @@
       </p>
     </footer>
 
-    <!-- La asistente se monta aquí -->
+    <!-- The assistant is mounted here -->
     <div id="assistant"></div>
 
     <div class="surprise" id="surprise" hidden aria-live="polite">🎉 ¡Sorpresa!</div>
@@ -228,7 +228,7 @@
     <dialog class="modal" id="contact-modal" aria-labelledby="contact-title" data-ai-id="contact-modal" data-ai-label="Ventana de contacto">
       <form method="dialog">
         <h2 id="contact-title">Contacto</h2>
-        <!-- TODO: pon aquí tu correo o conecta el formulario; por ahora no envía nada. -->
+        <!-- TODO: put your email here or connect the form; for now it doesn't send anything. -->
         <p>Ventana de ejemplo: el mensaje todavía no se envía a ningún lado.</p>
         <label>Tu mensaje <textarea rows="3" placeholder="Escribe algo…"></textarea></label>
         <button type="submit" data-ai-id="contact-close" data-ai-label="Botón Cerrar contacto">Cerrar</button>

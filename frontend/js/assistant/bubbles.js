@@ -1,11 +1,11 @@
-// Globos de diálogo estilo cómic/manga que siguen la cabeza del avatar.
-// Variantes: "normal", "thought" (nube con burbujitas) y "shout" (bordes en pico).
+// Comic/manga-style speech bubbles that follow the avatar's head.
+// Variants: "normal", "thought" (cloud with little bubbles) and "shout" (spiky edges).
 
 const MAX_BUBBLES = 2;
-const TYPE_MS = 28; // velocidad de la máquina de escribir (ms por letra)
+const TYPE_MS = 28; // typewriter speed (ms per letter)
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** Polígono en estrella para el globo de grito (en %). */
+/** Star polygon for the shout bubble (in %). */
 function burstPolygon(points = 22) {
   const coords = [];
   for (let i = 0; i < points * 2; i++) {
@@ -77,8 +77,8 @@ export function createBubbles({ avatar, reducedMotion = false }) {
       finishTyping(bubble);
       return;
     }
-    // El texto completo ocupa su lugar desde el inicio (la parte pendiente es invisible),
-    // así el globo no cambia de tamaño mientras se escribe.
+    // The full text takes up its space from the start (the pending part is invisible),
+    // so the bubble doesn't change size while it is being typed.
     const chars = [...bubble.text];
     const shown = document.createElement("span");
     const hidden = document.createElement("span");
@@ -105,7 +105,7 @@ export function createBubbles({ avatar, reducedMotion = false }) {
     bubbles = bubbles.filter((b) => b !== bubble);
   }
 
-  /** Coloca los globos junto a la cabeza; el más nuevo abajo con su cola, el anterior encima. */
+  /** Places the bubbles next to the head; the newest below with its tail, the previous one above. */
   function layout() {
     const head = avatar.headPoint();
     const w = avatar.size.width * avatar.scale;
@@ -162,7 +162,7 @@ export function createBubbles({ avatar, reducedMotion = false }) {
     svg.append(path);
   }
 
-  // Mientras haya globos, se recolocan cada frame (siguen al avatar al moverse o hacer scroll).
+  // While there are bubbles, they are repositioned every frame (they follow the avatar when moving or scrolling).
   function tick() {
     if (!bubbles.length) {
       raf = 0;
@@ -176,7 +176,7 @@ export function createBubbles({ avatar, reducedMotion = false }) {
   };
 
   /**
-   * Muestra un globo. Devuelve { done, close }: `done` se resuelve al terminar de escribir.
+   * Shows a bubble. Returns { done, close }: `done` resolves when typing finishes.
    */
   function show(text, { variant = "normal", typewriter = true, autoClose = true } = {}) {
     while (bubbles.length >= MAX_BUBBLES) close(bubbles[0]);
@@ -196,7 +196,7 @@ export function createBubbles({ avatar, reducedMotion = false }) {
     return { done: bubble.done, close: () => close(bubble), element: bubble.el };
   }
 
-  /** Globo de pensamiento con puntitos mientras se espera la respuesta. */
+  /** Thought bubble with dots while waiting for the reply. */
   function thinking() {
     const handle = show("", { variant: "thought", typewriter: false, autoClose: false });
     handle.element.querySelector(".aia-bubble-text").innerHTML =

@@ -1,4 +1,4 @@
-// Reproductor de frames en canvas y máquina de estados del avatar.
+// Canvas frame player and avatar state machine.
 import { drawPlaceholder, drawPlaceholderLabel } from "./placeholder.js";
 
 const CROSSFADE_MS = 150;
@@ -7,12 +7,12 @@ const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 /
 export class Avatar {
   /**
    * @param {object} opts
-   * @param {HTMLElement} opts.root       elemento que se desplaza por la pantalla (position: fixed)
+   * @param {HTMLElement} opts.root       element that moves around the screen (position: fixed)
    * @param {HTMLCanvasElement} opts.canvas
    * @param {object} opts.manifest
    * @param {import("./frames.js").FrameStore} opts.frames
-   * @param {{ width: number, height: number }} opts.size  tamaño en CSS px
-   * @param {number} [opts.pixelRatio]  resolución del canvas por cada CSS px
+   * @param {{ width: number, height: number }} opts.size  size in CSS px
+   * @param {number} [opts.pixelRatio]  canvas resolution per CSS px
    * @param {boolean} [opts.reducedMotion]
    */
   constructor({ root, canvas, manifest, frames, size, pixelRatio, reducedMotion = false }) {
@@ -28,7 +28,7 @@ export class Avatar {
     this.frameH = manifest.frameSize?.height ?? 1024;
     this.dpr = pixelRatio ?? Math.min(window.devicePixelRatio || 1, 2);
 
-    // Buffers para el fundido cruzado sin transparencias raras.
+    // Buffers for the crossfade, without odd transparency.
     this.bufCurrent = document.createElement("canvas");
     this.bufPrevious = document.createElement("canvas");
 
@@ -37,16 +37,16 @@ export class Avatar {
     this.fadeStart = 0;
     this.scrubFrame = 0;
     this.facing = "right";
-    this.position = { x: 0, y: 0 }; // pies del avatar en coordenadas de la ventana
+    this.position = { x: 0, y: 0 }; // avatar's feet in window coordinates
     this.scale = 1;
     this.listeners = new Set();
     this.needsRender = true;
     this.rafId = 0;
     this.moveRaf = 0;
-    this.moveResolve = null; // resolve de la promesa de moveTo en curso
-    this.paused = false; // true mientras está oculta (sin render)
+    this.moveResolve = null; // resolve of the moveTo promise in progress
+    this.paused = false; // true while she is hidden (no rendering)
     this.stateName = "idle";
-    this.rate = 1; // velocidad de reproducción (la voz la usa para el lip-sync)
+    this.rate = 1; // playback speed (voice uses it for lip-sync)
     this.lastTick = performance.now();
 
     this.resize();
@@ -54,7 +54,7 @@ export class Avatar {
     this.rafId = requestAnimationFrame(this.loop);
   }
 
-  /** Ajusta los canvas al tamaño en pantalla y al devicePixelRatio. */
+  /** Fits the canvases to the on-screen size and the devicePixelRatio. */
   resize() {
     const w = Math.round(this.size.width * this.dpr);
     const h = Math.round(this.size.height * this.dpr);
@@ -75,7 +75,7 @@ export class Avatar {
     return this.animation(name)?.fps ?? this.manifest.fps ?? 24;
   }
 
-  /** Suscribirse a eventos: "state", "frame", "end", "move". */
+  /** Subscribe to events: "state", "frame", "end", "move". */
   on(listener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -86,27 +86,27 @@ export class Avatar {
   }
 
   /**
-   * Reproduce una animación. Devuelve una promesa que se resuelve al terminar
-   * (o de inmediato si es un loop).
+   * Plays an animation. Returns a promise that resolves when it ends
+   * (or immediately if it is a loop).
    */
   async play(name, { loop, onEnd } = {}) {
     const anim = this.animation(name);
-    if (!anim) throw new Error(`Animación desconocida: ${name}`);
+    if (!anim) throw new Error(`Unknown animation: ${name}`);
     await this.frames.ensure(name);
 
-    // Mantener la última imagen visible para el fundido.
+    // Keep the last image visible for the crossfade.
     if (this.current) {
       this.previous = { name: this.current.name, frame: this.current.frame };
       this.fadeStart = performance.now();
     }
     const isLoop = loop ?? anim.mode === "loop";
     return new Promise((resolve) => {
-      // Si la animación anterior no terminó, resolvemos su promesa para no dejarla colgada.
+      // If the previous animation didn't finish, we resolve its promise so it isn't left hanging.
       this.current?.resolve?.("interrupted");
       this.current = {
         name,
         start: performance.now(),
-        clock: 0, // ms reproducidos, afectados por this.rate
+        clock: 0, // ms played, affected by this.rate
         frame: anim.mode === "scrub" ? this.scrubFrame : 0,
         done: false,
         loop: isLoop,
@@ -120,13 +120,13 @@ export class Avatar {
     });
   }
 
-  /** Cambia de estado (alias de play con sus opciones por defecto). */
+  /** Changes state (alias of play with its default options). */
   setState(name) {
     if (this.current?.name === name && !this.current.done) return Promise.resolve("same");
     return this.play(name);
   }
 
-  /** Para animaciones "scrub" (turn): progreso 0..1 controlado desde fuera. */
+  /** For "scrub" animations (turn): 0..1 progress controlled from outside. */
   scrub(progress) {
     const total = this.animation("turn")?.frames ?? 1;
     this.scrubFrame = Math.min(total - 1, Math.max(0, Math.round(progress * (total - 1))));
@@ -136,7 +136,7 @@ export class Avatar {
     }
   }
 
-  /** Voltea el personaje hacia la izquierda o la derecha. */
+  /** Flips the character to the left or right. */
   face(direction) {
     if (direction !== "left" && direction !== "right") return;
     if (this.facing === direction) return;
@@ -144,18 +144,18 @@ export class Avatar {
     this.needsRender = true;
   }
 
-  /** Coloca los pies del avatar en (x, y) de la ventana, sin animación. */
+  /** Places the avatar's feet at (x, y) in the window, without animation. */
   setPosition(x, y) {
     this.position = { x, y };
     this.applyTransform();
   }
 
   /**
-   * Mueve los pies del avatar a (x, y) con easing.
-   * Con `follow` el destino se recalcula en cada frame (por ejemplo, si la página hace scroll).
+   * Moves the avatar's feet to (x, y) with easing.
+   * With `follow` the destination is recalculated every frame (for example, if the page scrolls).
    */
   moveTo(x, y, { duration = 900, follow } = {}) {
-    // Un movimiento nuevo reemplaza al anterior; su promesa se resuelve para no dejarla colgada.
+    // A new move replaces the previous one; its promise is resolved so it isn't left hanging.
     this.stopMove();
     const from = { ...this.position };
     const target = follow || (() => ({ x, y }));
@@ -185,7 +185,7 @@ export class Avatar {
     });
   }
 
-  /** Detiene el movimiento en curso donde esté y resuelve su promesa ("stopped"). */
+  /** Stops the move in progress wherever it is and resolves its promise ("stopped"). */
   stopMove() {
     cancelAnimationFrame(this.moveRaf);
     this.moveRaf = 0;
@@ -194,7 +194,7 @@ export class Avatar {
     resolve?.("stopped");
   }
 
-  /** Escala de profundidad (la aplica depth.js en CSS; aquí solo se guarda para los cálculos). */
+  /** Depth scale (applied by depth.js in CSS; here it is only stored for the calculations). */
   setScale(scale) {
     this.scale = scale;
   }
@@ -207,7 +207,7 @@ export class Avatar {
     this.emit("move", { position: this.position });
   }
 
-  /** Posición de la punta del dedo (handAnchor) en la ventana si los pies están en `feet`. */
+  /** Position of the fingertip (handAnchor) in the window if the feet are at `feet`. */
   handPoint(feet = this.position, facing = this.facing, scale = this.scale) {
     const anchor = this.manifest.handAnchor ?? { x: this.frameW, y: this.frameH / 2 };
     const k = this.size.width / this.frameW;
@@ -217,9 +217,9 @@ export class Avatar {
     return { x: feet.x + dx, y: feet.y + dy };
   }
 
-  /** Posición de los pies para que la punta del dedo quede en (x, y). */
+  /** Position of the feet so the fingertip lands on (x, y). */
   feetForHandAt(x, y, facing = this.facing) {
-    // La escala depende de la altura de los pies (depth.js), así que se ajusta en dos pasadas.
+    // The scale depends on the height of the feet (depth.js), so it is adjusted in two passes.
     let feet = { x, y };
     for (let i = 0; i < 3; i++) {
       const scale = this.scaleForY ? this.scaleForY(feet.y) : this.scale;
@@ -229,7 +229,7 @@ export class Avatar {
     return feet;
   }
 
-  /** Punto aproximado de la cabeza en la ventana (para globos de diálogo). */
+  /** Approximate point of the head in the window (for speech bubbles). */
   headPoint() {
     return {
       x: this.position.x,
@@ -237,7 +237,7 @@ export class Avatar {
     };
   }
 
-  /** Velocidad de la animación actual (1 = normal). */
+  /** Speed of the current animation (1 = normal). */
   setRate(rate) {
     this.rate = Math.max(0.1, Math.min(3, rate));
   }
@@ -283,7 +283,7 @@ export class Avatar {
     if (anim.next && !anim.hold) this.play(anim.next);
   }
 
-  /** Dibuja un frame en un buffer. */
+  /** Draws a frame into a buffer. */
   paint(target, name, frame) {
     const ctx = target.getContext("2d");
     const { width, height } = target;
@@ -324,7 +324,7 @@ export class Avatar {
     }
   }
 
-  /** Detiene el render y cualquier movimiento (por ejemplo, mientras está oculta). */
+  /** Stops rendering and any movement (for example, while she is hidden). */
   pause() {
     if (this.paused) return;
     this.paused = true;
@@ -333,7 +333,7 @@ export class Avatar {
     this.stopMove();
   }
 
-  /** Reanuda el render sin "salto" en el reloj de la animación. */
+  /** Resumes rendering without a "jump" in the animation clock. */
   resume() {
     if (!this.paused) return;
     this.paused = false;

@@ -4,11 +4,11 @@
   --text: #1d1b2e;
   --muted: #5e5a78;
   --accent: #7c5cff;
-  --accent-strong: #6d4aff; /* el mismo morado, un poco más oscuro: texto y botones con contraste AA */
+  --accent-strong: #6d4aff; /* the same purple, slightly darker: text and buttons with AA contrast */
   --accent-text: #ffffff;
   --border: #e2ddf7;
   --ok: #167a41;
-  --comic: "Bangers", "Impact", system-ui, sans-serif; /* Bangers la carga la asistente */
+  --comic: "Bangers", "Impact", system-ui, sans-serif; /* Bangers is loaded by the assistant */
   color-scheme: light;
 }
 
@@ -67,11 +67,11 @@ body {
 main { max-width: 1040px; margin: 0 auto; padding: 0 2rem 2rem; }
 main a, .site-footer a { color: var(--accent-strong); }
 
-/* Foco visible en la página (la asistente tiene el suyo) */
+/* Visible focus on the page (the assistant has its own) */
 :is(.site-header, main, .site-footer, .modal) :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 3px; }
 .site-header nav a:focus-visible { outline-offset: -3px; }
 
-/* Títulos con letra de cómic */
+/* Headings in comic lettering */
 .hero h1, .panel h2, .story-caption { font-family: var(--comic); font-weight: 400; letter-spacing: 0.03em; }
 
 .hero { min-height: 80vh; display: grid; place-content: center; justify-items: center; text-align: center; }
@@ -102,7 +102,7 @@ button:hover { transform: translateY(-2px); box-shadow: 0 6px 18px color-mix(in 
 button:active { transform: translateY(0) scale(0.97); }
 .button-soft, .chip { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--border); }
 .button-soft:hover, .chip:hover { box-shadow: inset 0 0 0 2px var(--accent-strong); }
-/* Mientras Aiko hace una demo, las otras esperan */
+/* While Aiko runs a demo, the others wait */
 button[aria-disabled="true"] { opacity: 0.55; cursor: progress; transform: none; }
 
 .panel { min-height: 60vh; padding: 4rem 0; border-top: 1px solid var(--border); }
@@ -116,7 +116,7 @@ button[aria-disabled="true"] { opacity: 0.55; cursor: progress; transform: none;
 .card p { margin: 0 0 1rem; }
 .card p:last-child { margin-bottom: 0; }
 
-/* Tarjetas con forma de globo de cómic: contorno grueso y colita */
+/* Comic-bubble-shaped cards: thick outline and little tail */
 .card-bubble {
   position: relative;
   display: flex;
@@ -155,7 +155,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
   line-height: 1.55;
 }
 
-/* El espacio de abajo deja libre la barra de chat, que es fija */
+/* The bottom space leaves room for the chat bar, which is fixed */
 .site-footer {
   padding: 2rem 2rem 8rem;
   border-top: 1px solid var(--border);
@@ -203,7 +203,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Sección de scroll estilo Apple (Fase 2) */
+/* Apple-style scroll section (Phase 2) */
 .story {
   position: relative;
   height: 300vh;
@@ -264,7 +264,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
   .story-stage { height: 55vh; }
 }
 
-/* Cabecera en dos filas: la navegación se desliza a los lados */
+/* Two-row header: the navigation scrolls sideways */
 @media (max-width: 960px) {
   .site-header { flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0.7rem 1rem; }
   .site-header nav { order: 3; width: 100%; overflow-x: auto; gap: 0.9rem; font-size: 0.9rem; }
@@ -273,7 +273,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
 @media (max-width: 720px) {
   main { padding: 0 1.2rem 2rem; }
   .panel { padding: 3rem 0; }
-  /* Aiko ocupa la esquina de abajo a la derecha: el contenido importante va arriba o a la izquierda */
+  /* Aiko takes up the bottom right corner: important content goes at the top or on the left */
   .hero { align-content: start; padding-top: 1.5rem; }
   .actions { margin-top: 1rem; gap: 0.6rem; }
   .actions button { padding: 0.6rem 1rem; }
@@ -282,6 +282,6 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
   .site-footer .footer-debug { display: block; margin: 0.4rem 0 0; }
 }
 
-/* Que la cabecera fija no tape las secciones al hacer scroll hasta ellas */
+/* Keep the fixed header from covering sections when scrolling to them */
 section[id] { scroll-margin-top: 70px; }
 @media (max-width: 960px) { section[id] { scroll-margin-top: 90px; } }

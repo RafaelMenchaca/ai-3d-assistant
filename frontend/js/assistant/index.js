@@ -1,4 +1,4 @@
-// API pública de la asistente: createAssistant(options).
+// Public API of the assistant: createAssistant(options).
 import { loadManifest, FrameStore } from "./frames.js";
 import { Avatar } from "./avatar.js";
 import { createDepth } from "./depth.js";
@@ -13,42 +13,42 @@ import { createDrag } from "./drag.js";
 import { scanSections, sectionText } from "./sections.js";
 
 const FIRST_ANIMATIONS = ["idle", "wave"];
-const LEAVE_MS = 400; // despedida: se desvanece y se encoge hacia sus pies
+const LEAVE_MS = 400; // farewell: fades out and shrinks toward her feet
 const LEAVE_MS_REDUCED = 150;
 const HIDE_REPLY = "¡Va! Aquí abajo me encuentras 👋";
 const BACK_TEXT = "¡Ya volví!";
 const TOUR_MAX_STEPS = 8;
-const TOUR_PAUSE_MS = 400; // pausa al terminar de describir cada sección
-const LOCAL_THINK_MS = 600; // "pensando" mínimo cuando responde el cerebro local
+const TOUR_PAUSE_MS = 400; // pause after describing each section
+const LOCAL_THINK_MS = 600; // minimum "thinking" time when the local brain replies
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// Minúsculas y sin acentos, igual que backend/src/providers/mock.js.
+// Lowercase and without accents, same as backend/src/providers/mock.js.
 const normalize = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const HIDE_COMMAND = /\b(ocultate|escondete|vete un rato|desaparece|minimizate)\b/;
 
 /**
- * Crea la asistente dentro de `container`.
+ * Creates the assistant inside `container`.
  * @param {object} options
  * @param {HTMLElement} options.container
- * @param {string|null} [options.apiBase] URL base de la API (por ejemplo http://localhost:3000/api).
- *   null = sin servidor: responde localReply, usa la voz del navegador y no muestra el micrófono.
+ * @param {string|null} [options.apiBase] Base URL of the API (for example http://localhost:3000/api).
+ *   null = no server: localReply answers, the browser voice is used and the microphone is not shown.
  * @param {(text: string, context: { pageElements: object[], pageSections: object[] }) =>
  *   { text: string, emotion?: string, actions?: object[] } | Promise<object>} [options.localReply]
- *   "cerebro local" sin IA: responde si apiBase es null o si no se puede conectar con el servidor.
- * @param {boolean} [options.chat]        muestra la barra de chat (por defecto true)
- * @param {string} [options.manifestUrl]  URL del manifest.json del avatar
- * @param {number} [options.height]       alto del avatar en px (CSS)
- * @param {boolean} [options.debug]       muestra el panel de depuración
- * @param {boolean} [options.greet]       saluda al cargar
- * @param {boolean} [options.draggable]   se puede arrastrar con mouse, dedo o flechas (por defecto true).
- *   Donde se suelta pasa a ser su "casa" (se guarda en localStorage "aia-home"); doble click la regresa a la esquina.
- * @param {boolean} [options.hideable]    se puede ocultar con el botón "–" o diciéndole "ocúltate" (por defecto true).
- *   El estado se recuerda en localStorage "aia-hidden".
- * @param {boolean|HTMLElement} [options.launcher]  burbuja para volver a mostrarla (por defecto true).
- *   false = sin burbuja (la página llama show()); un HTMLElement = ese botón la muestra
- *   (se le pone `hidden` mientras ella está visible).
- * @param {(hidden: boolean) => void} [options.onHiddenChange]  se llama al terminar de ocultarse o mostrarse
- * @param {HTMLElement} [options.scrollSection]  sección alta donde el avatar gira con el scroll
+ *   "local brain" without AI: replies if apiBase is null or if the server can't be reached.
+ * @param {boolean} [options.chat]        shows the chat bar (default true)
+ * @param {string} [options.manifestUrl]  URL of the avatar's manifest.json
+ * @param {number} [options.height]       avatar height in px (CSS)
+ * @param {boolean} [options.debug]       shows the debug panel
+ * @param {boolean} [options.greet]       greets on load
+ * @param {boolean} [options.draggable]   can be dragged with mouse, finger or arrow keys (default true).
+ *   Where she is dropped becomes her "home" (saved in localStorage "aia-home"); double click sends her back to the corner.
+ * @param {boolean} [options.hideable]    can be hidden with the "–" button or by telling her "ocúltate" (default true).
+ *   The state is remembered in localStorage "aia-hidden".
+ * @param {boolean|HTMLElement} [options.launcher]  bubble to show her again (default true).
+ *   false = no bubble (the page calls show()); an HTMLElement = that button shows her
+ *   (it gets `hidden` while she is visible).
+ * @param {(hidden: boolean) => void} [options.onHiddenChange]  called when she finishes hiding or showing
+ * @param {HTMLElement} [options.scrollSection]  tall section where the avatar turns with the scroll
  * @param {(progress: number) => void} [options.onScrollProgress]
  * @param {(active: boolean) => void} [options.onScrollActive]
  */
@@ -72,7 +72,7 @@ export function createAssistant(options = {}) {
     onScrollProgress,
     onScrollActive,
   } = options;
-  if (!container) throw new Error("createAssistant: falta options.container");
+  if (!container) throw new Error("createAssistant: options.container is missing");
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cleanups = [];
@@ -82,22 +82,22 @@ export function createAssistant(options = {}) {
   let bubbles = null;
   let story = null;
   let busy = false;
-  let runningActions = false; // mientras camina a botones, pointer.js controla su posición
-  let actionsDone = Promise.resolve(); // se resuelve cuando termina runActions (y ya regresó a casa)
+  let runningActions = false; // while she walks to buttons, pointer.js controls her position
+  let actionsDone = Promise.resolve(); // resolves when runActions finishes (and she is already back home)
   let queue = null;
   let pointer = null;
-  let touring = false; // las acciones en curso son un recorrido (se pueden cancelar)
-  let tourGen = 0; // sube al cancelar: el paso en curso deja de hablar
+  let touring = false; // the actions in progress are a tour (they can be cancelled)
+  let tourGen = 0; // incremented on cancel: the step in progress stops talking
   let drag = null;
-  let hidden = hideable && readHidden(); // estado destino (lo que verá quien pregunte `hidden`)
-  let visibility = Promise.resolve(); // cola de animaciones ocultar/mostrar
+  let hidden = hideable && readHidden(); // target state (what anyone reading `hidden` will see)
+  let visibility = Promise.resolve(); // queue of hide/show animations
   const chat = createChat({ apiBase });
   const voice = createVoice({ apiBase, avatar: { setRate: (rate) => avatar?.setRate(rate) } });
   if (localStorage.getItem("aia-audio") === null && audioDefault) voice.setEnabled(true);
   const chatBar = withChat
     ? createChatBar({
         onSubmit: (text) => ask(text),
-        onMic: apiBase === null ? undefined : () => toggleMic(), // sin servidor no hay /stt
+        onMic: apiBase === null ? undefined : () => toggleMic(), // without a server there is no /stt
         onToggleAudio: (on) => voice.setEnabled(on),
         audioOn: voice.enabled,
       })
@@ -114,7 +114,7 @@ export function createAssistant(options = {}) {
   });
   loadComicFonts();
 
-  // Estructura del DOM (todo con prefijo aia-)
+  // DOM structure (everything prefixed with aia-)
   const root = document.createElement("div");
   root.className = "aia-root";
   root.innerHTML = `
@@ -134,7 +134,7 @@ export function createAssistant(options = {}) {
   container.append(root);
   const el = (selector) => root.querySelector(selector);
 
-  // Botón "–": frena el pointerdown para que no empiece un arrastre.
+  // "–" button: stops pointerdown so a drag doesn't start.
   const hideButton = el(".aia-hide");
   if (hideButton) {
     const stop = (event) => event.stopPropagation();
@@ -147,7 +147,7 @@ export function createAssistant(options = {}) {
     });
   }
 
-  // Burbuja para volver: la propia (true), la de la página (HTMLElement) o ninguna (false).
+  // Bubble to come back: our own (true), the page's (HTMLElement) or none (false).
   const ownLauncher = hideable && launcherOption === true;
   let launcher = null;
   if (ownLauncher) {
@@ -170,14 +170,14 @@ export function createAssistant(options = {}) {
     });
   }
 
-  // Si se quedó oculta la última vez, arranca oculta (sin despedida).
+  // If she was left hidden last time, she starts hidden (no farewell).
   if (hidden) {
     root.classList.add("is-hidden", "is-leaving");
     if (chatBar) chatBar.element.hidden = true;
   }
   if (launcher) launcher.hidden = !hidden;
 
-  // Esquina inferior derecha; si la barra de chat quedaría debajo del avatar, se sube un poco.
+  // Bottom right corner; if the chat bar would end up under the avatar, she moves up a bit.
   const cornerPosition = (size) => {
     let y = window.innerHeight - 12;
     if (chatBar) {
@@ -187,7 +187,7 @@ export function createAssistant(options = {}) {
     return { x: window.innerWidth - size.width / 2 - 16, y };
   };
 
-  /** Limita los pies a la ventana (con el avatar completo visible) y por encima de la barra de chat. */
+  /** Keeps the feet inside the window (with the whole avatar visible) and above the chat bar. */
   function clampPosition(x, y, size = avatar?.size) {
     if (!size) return { x, y };
     const scaleAt = (feetY) => avatar?.scaleForY?.(feetY) ?? avatar?.scale ?? 1;
@@ -196,22 +196,22 @@ export function createAssistant(options = {}) {
     y = Math.min(window.innerHeight, y);
     if (chatBar) {
       const bar = chatBar.element.getBoundingClientRect();
-      // Los pies (no todo el ancho del canvas, que es casi transparente) sobre la barra: se sube.
+      // The feet (not the full canvas width, which is mostly transparent) over the bar: she moves up.
       const feetHalf = halfW * 0.35;
       if (bar.width && x + feetHalf > bar.left && x - feetHalf < bar.right && y > bar.top - 4) y = bar.top - 4;
     }
-    // La escala depende de y, así que el alto se calcula con la y ya ajustada.
+    // The scale depends on y, so the height is calculated with the already adjusted y.
     y = Math.max(size.height * scaleAt(y), y);
     return { x, y };
   }
 
-  /** Casa guardada al soltarla ({ fx, fy } como fracción de la ventana) o null. */
+  /** Home saved when she was dropped ({ fx, fy } as a fraction of the window) or null. */
   function savedHome() {
     try {
       const data = JSON.parse(localStorage.getItem("aia-home"));
       if (Number.isFinite(data?.fx) && Number.isFinite(data?.fy)) return data;
     } catch {
-      /* dato corrupto: se ignora */
+      /* corrupt data: ignored */
     }
     return null;
   }
@@ -220,7 +220,7 @@ export function createAssistant(options = {}) {
     try {
       localStorage.setItem("aia-home", JSON.stringify({ fx: x / window.innerWidth, fy: y / window.innerHeight }));
     } catch {
-      /* sin localStorage (modo privado): la casa dura solo esta sesión de la página */
+      /* no localStorage (private mode): the home only lasts for this page session */
     }
   }
 
@@ -232,6 +232,8 @@ export function createAssistant(options = {}) {
 
   function updateLock() {
     root.classList.toggle("is-locked", runningActions || Boolean(story?.active));
+    // On a tour the "–" button stays available to cut it short.
+    root.classList.toggle("is-touring", runningActions && touring);
   }
 
   const ready = (async () => {
@@ -241,13 +243,13 @@ export function createAssistant(options = {}) {
     root.style.setProperty("--aia-width", `${size.width}px`);
     root.style.setProperty("--aia-height", `${size.height}px`);
 
-    // Con escenario de scroll el avatar se agranda, así que se dibuja con más resolución.
+    // With a scroll stage the avatar gets bigger, so it is drawn at a higher resolution.
     const dpr = Math.min((window.devicePixelRatio || 1) * (scrollSection ? 1.5 : 1), 3);
     frames = new FrameStore(manifest, {
       width: Math.round(size.width * dpr),
       height: Math.round(size.height * dpr),
     });
-    // Primero lo que se ve al cargar; el resto en segundo plano.
+    // First what is visible on load; the rest in the background.
     await Promise.all(FIRST_ANIMATIONS.map((name) => frames.ensure(name)));
     if (destroyed) return null;
 
@@ -274,7 +276,7 @@ export function createAssistant(options = {}) {
         clamp: (x, y) => clampPosition(x, y),
         onDragStateChange: (dragging) => root.classList.toggle("is-dragging", dragging),
         onGrab: () => {
-          if (!busy) act("think"); // "¡eh!": parece sorprendida
+          if (!busy) act("think"); // "hey!": she looks surprised
         },
         onDrop: (pos, { source }) => {
           if (source !== "cancel") saveHome(pos.x, pos.y);
@@ -339,15 +341,15 @@ export function createAssistant(options = {}) {
       cleanups.push(() => story.destroy());
     }
 
-    // Arrancó oculta: sin render ni escenario hasta que la muestren.
-    // (Si en este rato ya la mostraron, show() espera a `ready` y la reanuda.)
+    // She started hidden: no rendering or stage until she is shown.
+    // (If she was already shown in the meantime, show() waits for `ready` and resumes her.)
     if (root.classList.contains("is-hidden")) {
       avatar.pause();
       story?.pause();
     }
 
-    // El resto de animaciones se carga cuando el navegador está libre.
-    // "turn" (60 frames) solo hace falta si hay sección de scroll o panel de depuración.
+    // The rest of the animations load when the browser is idle.
+    // "turn" (60 frames) is only needed if there is a scroll section or debug panel.
     const others = Object.keys(manifest.animations).filter(
       (n) => !FIRST_ANIMATIONS.includes(n) && (n !== "turn" || scrollSection || debug)
     );
@@ -367,7 +369,7 @@ export function createAssistant(options = {}) {
     throw error;
   });
 
-  /** Cambia la animación, salvo cuando el avatar está girando en la sección de scroll. */
+  /** Changes the animation, except when the avatar is turning in the scroll section. */
   function act(name) {
     if (!avatar || story?.active) return Promise.resolve();
     return avatar.play(name);
@@ -378,7 +380,7 @@ export function createAssistant(options = {}) {
     subtitle.classList.toggle("is-visible", Boolean(text));
   }
 
-  /** Habla con voz (con subtítulos). Si la voz falla, devuelve false. */
+  /** Speaks with voice (with subtitles). If the voice fails, returns false. */
   async function speakAloud(text) {
     if (!voice.enabled) return false;
     act("talk");
@@ -387,14 +389,14 @@ export function createAssistant(options = {}) {
       await voice.speak(text);
       return true;
     } catch (error) {
-      console.warn("[assistant] sin voz disponible", error);
+      console.warn("[assistant] no voice available", error);
       return false;
     } finally {
       showSubtitle("");
     }
   }
 
-  /** La asistente dice un texto: con voz si el audio está activo, si no en un globo. */
+  /** The assistant says a text: with voice if audio is on, otherwise in a bubble. */
   async function say(text, { emotion = "neutral" } = {}) {
     await ready;
     const spoke = await speakAloud(text);
@@ -408,12 +410,12 @@ export function createAssistant(options = {}) {
     else act("idle");
   }
 
-  /** Micrófono: un click empieza a grabar, otro click envía lo que dijiste. */
+  /** Microphone: one click starts recording, another click sends what you said. */
   async function toggleMic() {
     await ready;
     if (!voice.recording) {
       if (touring) {
-        // Grabar corta el recorrido (el micrófono queda libre cuando termina de regresar).
+        // Recording cuts off the tour (the microphone is free once she finishes going back).
         stopTour();
         return;
       }
@@ -423,7 +425,7 @@ export function createAssistant(options = {}) {
         bubbles.clear();
         await voice.startRecording();
         chatBar?.setRecording(true);
-        act("think"); // escuchando
+        act("think"); // listening
       } catch (error) {
         await say(error.friendly || "No pude usar el micrófono.", { emotion: "thinking" });
       }
@@ -449,14 +451,14 @@ export function createAssistant(options = {}) {
     await ask(text);
   }
 
-  /** Pide la respuesta al servidor, o al cerebro local si no hay servidor o no se puede conectar. */
+  /** Asks the server for the reply, or the local brain if there is no server or it can't be reached. */
   async function getReply(text) {
     const context = { pageElements: scanElements(), pageSections: scanSections() };
     if (apiBase !== null) {
       try {
         return await chat.send(text, context);
       } catch (error) {
-        // Solo los fallos de red: los errores que responde el servidor se muestran como siempre.
+        // Only network failures: errors returned by the server are shown as usual.
         if (!localReply || error.message !== "network") throw error;
       }
     } else if (!localReply) {
@@ -466,13 +468,13 @@ export function createAssistant(options = {}) {
     return { text: reply.text, emotion: reply.emotion || "neutral", actions: reply.actions || [] };
   }
 
-  /** Enciende o apaga la voz y actualiza el botón 🔇/🔊 de la barra. */
+  /** Turns the voice on or off and updates the 🔇/🔊 button in the bar. */
   function setAudio(on) {
     voice.setEnabled(on);
     chatBar?.setAudio(voice.enabled);
   }
 
-  /** Envía un mensaje a la IA: piensa, responde en un globo y vuelve a idle. */
+  /** Sends a message to the AI: thinks, replies in a bubble and goes back to idle. */
   async function ask(text) {
     if (hidden) return null;
     if (busy || !text?.trim()) return;
@@ -480,7 +482,7 @@ export function createAssistant(options = {}) {
     chatBar?.setBusy(true);
     try {
       await ready;
-      // "ocúltate", "vete un rato"…: se resuelve aquí, sin llamar a la IA.
+      // "ocúltate", "vete un rato"…: handled here, without calling the AI.
       if (hideable && HIDE_COMMAND.test(normalize(text))) {
         voice.stop();
         bubbles.clear();
@@ -504,7 +506,7 @@ export function createAssistant(options = {}) {
       }
       thought.close();
       if (reply.actions?.length) {
-        // Dice su frase y luego hace las acciones en orden.
+        // Says her phrase and then performs the actions in order.
         const spoke = await speakAloud(reply.text);
         if (!spoke) {
           act("talk");
@@ -521,10 +523,10 @@ export function createAssistant(options = {}) {
     }
   }
 
-  /** Ejecuta acciones [{ name, args: { id } }] en cola y luego regresa a su lugar. */
+  /** Runs actions [{ name, args: { id } }] in a queue and then goes back to her place. */
   async function runActions(actions) {
     await ready;
-    // Un recorrido no arranca si la ocultaron mientras decía su frase de entrada.
+    // A tour doesn't start if she was hidden while saying her opening phrase.
     if (hidden && actions.some((a) => a.name === "tour_section")) return [];
     let finished;
     actionsDone = new Promise((resolve) => (finished = resolve));
@@ -540,6 +542,7 @@ export function createAssistant(options = {}) {
         document.removeEventListener("keydown", onTourKey);
         clearTouring();
         touring = false;
+        updateLock(); // hides "–" again while she walks back home
       }
       story?.resume();
       if (!story?.active) {
@@ -552,7 +555,7 @@ export function createAssistant(options = {}) {
     }
   }
 
-  /** Un paso del recorrido: va a la sección, la señala y la describe (voz o globo). */
+  /** One tour step: goes to the section, points at it and describes it (voice or bubble). */
   async function tourStep(el, text) {
     const gen = tourGen;
     bubbles.clear();
@@ -583,7 +586,7 @@ export function createAssistant(options = {}) {
     }
   }
 
-  /** Corta el recorrido: se calla, quita globos y resaltados, y regresa a casa. */
+  /** Cuts off the tour: goes quiet, removes bubbles and highlights, and goes back home. */
   function stopTour() {
     if (!touring) return Promise.resolve();
     queue.cancel();
@@ -595,7 +598,7 @@ export function createAssistant(options = {}) {
     return actionsDone;
   }
 
-  /** Recorrido sin IA (cero tokens): usa las secciones marcadas tal cual. */
+  /** Tour without AI (zero tokens): uses the marked sections as they are. */
   async function tour({ intro = "¡Te enseño la página!" } = {}) {
     if (hidden || busy) return null;
     busy = true;
@@ -636,12 +639,12 @@ export function createAssistant(options = {}) {
     avatar.isHome = true;
   }
 
-  /** Olvida la casa personalizada y regresa a la esquina. */
+  /** Forgets the custom home and goes back to the corner. */
   async function resetHome() {
     try {
       localStorage.removeItem("aia-home");
     } catch {
-      /* sin localStorage */
+      /* no localStorage */
     }
     await goHome();
   }
@@ -659,11 +662,11 @@ export function createAssistant(options = {}) {
       if (value) localStorage.setItem("aia-hidden", "1");
       else localStorage.removeItem("aia-hidden");
     } catch {
-      /* sin localStorage: el estado dura solo esta visita */
+      /* no localStorage: the state only lasts for this visit */
     }
   }
 
-  /** Copia la cabeza del canvas actual a la burbuja; si no se puede, se queda el "✨". */
+  /** Copies the head from the current canvas to the bubble; if it can't, the "✨" stays. */
   function snapshotFace() {
     if (!ownLauncher || !avatar) return;
     try {
@@ -678,11 +681,11 @@ export function createAssistant(options = {}) {
       face.getContext("2d").drawImage(source, sx, sy, side, side, 0, 0, face.width, face.height);
       launcher.replaceChildren(face);
     } catch {
-      /* canvas sin acceso: queda el ícono */
+      /* canvas not accessible: the icon stays */
     }
   }
 
-  /** Oculta a la asistente (con despedida). Si ya está oculta, no hace nada. */
+  /** Hides the assistant (with a farewell). If she is already hidden, does nothing. */
   function hide() {
     if (hidden) return visibility;
     hidden = true;
@@ -690,7 +693,7 @@ export function createAssistant(options = {}) {
     return visibility;
   }
 
-  /** La vuelve a mostrar en su última casa. Si ya está visible, no hace nada. */
+  /** Shows her again at her last home. If she is already visible, does nothing. */
   function show() {
     if (!hidden) return visibility;
     hidden = false;
@@ -702,11 +705,11 @@ export function createAssistant(options = {}) {
     saveHidden(true);
     drag?.cancel();
     await ready;
-    // En un recorrido: termina el paso actual y salta los demás.
+    // On a tour: finishes the current step and skips the rest.
     if (touring) queue.cancel();
-    // Si está tocando botones, termina, regresa a casa y luego se va.
+    // If she is tapping buttons, she finishes, goes back home and then leaves.
     while (runningActions) await actionsDone;
-    if (!hidden) return; // la mostraron mientras esperaba
+    if (!hidden) return; // she was shown while waiting
     voice.stop();
     voice.cancelRecording();
     chatBar?.setRecording(false);
@@ -739,7 +742,7 @@ export function createAssistant(options = {}) {
     avatar.isHome = true;
     avatar.resume();
     root.classList.remove("is-hidden");
-    void root.offsetWidth; // aplica el estado "is-leaving" antes de quitarlo, para que haya transición
+    void root.offsetWidth; // applies the "is-leaving" state before removing it, so there is a transition
     root.classList.remove("is-leaving");
     story?.resume();
     act("wave");
@@ -748,7 +751,7 @@ export function createAssistant(options = {}) {
     onHiddenChange?.(false);
   }
 
-  /** Fija una casa nueva (pies en x, y de la ventana) y la lleva ahí. */
+  /** Sets a new home (feet at x, y in the window) and takes her there. */
   async function setHome(x, y) {
     await ready;
     const pos = clampPosition(x, y);
@@ -781,7 +784,7 @@ export function createAssistant(options = {}) {
     tour,
     stopTour,
     runActions,
-    /** true mientras responde, hace acciones o da un recorrido. */
+    /** true while replying, performing actions or giving a tour. */
     get busy() {
       return busy || runningActions;
     },
@@ -803,7 +806,7 @@ export function createAssistant(options = {}) {
   };
 }
 
-/** Fuentes de cómic de Google Fonts (una sola vez por página). */
+/** Comic fonts from Google Fonts (only once per page). */
 function loadComicFonts() {
   if (document.querySelector("link[data-aia-fonts]")) return;
   const link = document.createElement("link");

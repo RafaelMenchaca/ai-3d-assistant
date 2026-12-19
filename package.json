@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Asistente IA animada estilo anime para páginas web",
+  "description": "Anime-style animated AI assistant for web pages",
   "workspaces": [
     "backend",
     "frontend"
@@ -15,6 +15,6 @@
     "check-frames": "node scripts/check-frames.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

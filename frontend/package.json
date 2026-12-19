@@ -3,11 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Página demo y asistente (HTML + CSS + JS puro, sin build)",
+  "description": "Demo page and assistant (plain HTML + CSS + JS, no build)",
   "scripts": {
     "dev": "node dev-server.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

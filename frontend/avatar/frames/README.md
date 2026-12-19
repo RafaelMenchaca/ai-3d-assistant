@@ -1,6 +1,6 @@
-# Frames del avatar
+# Avatar frames
 
-Coloca aquí las imágenes reales. Mientras falten, la página dibuja un personaje placeholder.
+Put the real images here. While they are missing, the page draws a placeholder character.
 
 ```
 frontend/avatar/frames/
@@ -14,11 +14,11 @@ frontend/avatar/frames/
   turn/turn_0001.webp ... turn_0060.webp
 ```
 
-- Numeración de 4 dígitos desde 0001.
-- WebP con fondo transparente (o PNG: cambia `"format": "png"` en `../manifest.json`).
-- Todas de 768 x 1024 px, personaje con los pies centrados abajo y en el mismo punto en todas.
-- Si tienes otra cantidad de frames, cambia `"frames"` de esa animación en `../manifest.json`.
-- `handAnchor` en el manifest es la punta del dedo (en píxeles) en el último frame de `point`.
-- Verifica con `npm run check-frames` desde la raíz del proyecto.
+- 4-digit numbering from 0001.
+- WebP with a transparent background (or PNG: change `"format": "png"` in `../manifest.json`).
+- All 768 x 1024 px, with the character's feet centered at the bottom and at the same point in every image.
+- If you have a different number of frames, change `"frames"` for that animation in `../manifest.json`.
+- `handAnchor` in the manifest is the fingertip (in pixels) in the last frame of `point`.
+- Check with `npm run check-frames` from the project root.
 
-Puedes agregar una animación a la vez: las que no tengan imágenes siguen con placeholder.
+You can add one animation at a time: those without images keep using the placeholder.

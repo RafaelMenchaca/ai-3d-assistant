@@ -1,4 +1,4 @@
-// Cliente de /api/chat con historial en memoria y en sessionStorage.
+// /api/chat client with history in memory and in sessionStorage.
 
 const STORAGE_KEY = "aia-chat-history";
 const MAX_STORED = 30;
@@ -17,8 +17,8 @@ export function createChat({ apiBase }) {
   };
 
   /**
-   * Envía un mensaje del usuario y devuelve { text, emotion, actions }.
-   * Si falla, lanza un Error con `friendly` = texto amable para el globo.
+   * Sends a user message and returns { text, emotion, actions }.
+   * If it fails, throws an Error with `friendly` = friendly text for the bubble.
    */
   async function send(text, { pageElements = [], pageSections = [] } = {}) {
     history.push({ role: "user", content: text });

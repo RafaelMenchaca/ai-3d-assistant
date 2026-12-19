@@ -1,9 +1,9 @@
-// Arranca backend y frontend a la vez (funciona en Windows, macOS y Linux).
-// Ctrl+C detiene los dos.
+// Starts backend and frontend at the same time (works on Windows, macOS and Linux).
+// Ctrl+C stops both.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 
-// Antes de arrancar, revisa que estén instaladas las dependencias del backend.
+// Before starting, checks that the backend dependencies are installed.
 const backendRequire = createRequire(new URL("../backend/package.json", import.meta.url));
 const backendPkg = backendRequire("./package.json");
 const missing = Object.keys(backendPkg.dependencies || {}).filter((dep) => {
@@ -15,8 +15,8 @@ const missing = Object.keys(backendPkg.dependencies || {}).filter((dep) => {
   }
 });
 if (missing.length) {
-  console.error(`\nFaltan dependencias del backend: ${missing.join(", ")}`);
-  console.error("Corre  npm install  en la carpeta raíz del proyecto y luego  npm run dev  otra vez.\n");
+  console.error(`\nMissing backend dependencies: ${missing.join(", ")}`);
+  console.error("Run  npm install  in the project's root folder and then  npm run dev  again.\n");
   process.exit(1);
 }
 
@@ -34,7 +34,7 @@ const processes = [
       .forEach((line) => stream.write(prefix + line + "\n"));
   child.stdout.on("data", write(process.stdout));
   child.stderr.on("data", write(process.stderr));
-  child.on("exit", (code) => console.log(`${prefix}terminó (código ${code})`));
+  child.on("exit", (code) => console.log(`${prefix}exited (code ${code})`));
   return child;
 });
 

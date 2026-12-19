@@ -1,15 +1,15 @@
-// Efecto "página de producto de Apple": el giro del avatar (animación turn) sigue al scroll.
-// Mientras la sección está en pantalla, la asistente va al escenario, crece y gira;
-// al salir regresa a su esquina.
+// "Apple product page" effect: the avatar's turn (turn animation) follows the scroll.
+// While the section is on screen, the assistant goes to the stage, grows and turns;
+// on leaving it she goes back to her corner.
 
-const SMOOTHING = 0.14; // 0..1: más alto = sigue al scroll más rápido
+const SMOOTHING = 0.14; // 0..1: higher = follows the scroll faster
 
 /**
  * @param {object} opts
  * @param {import("./avatar.js").Avatar} opts.avatar
- * @param {HTMLElement} opts.section     sección alta (por ejemplo 300vh) con un contenedor sticky
- * @param {HTMLElement} [opts.stage]     zona donde se coloca el avatar (por defecto, el centro de la sección)
- * @param {object} opts.depth            efectos de profundidad (para el zoom)
+ * @param {HTMLElement} opts.section     tall section (for example 300vh) with a sticky container
+ * @param {HTMLElement} [opts.stage]     area where the avatar is placed (by default, the center of the section)
+ * @param {object} opts.depth            depth effects (for the zoom)
  * @param {() => Promise<void>} opts.goHome
  * @param {(progress: number) => void} [opts.onProgress]
  * @param {(active: boolean) => void} [opts.onActiveChange]
@@ -20,10 +20,10 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
   let current = 0;
   let raf = 0;
   let transition = Promise.resolve();
-  let settled = false; // true cuando el avatar ya llegó al escenario y debe seguirlo
-  let paused = false; // durante las acciones (click, señalar) la sección no controla al avatar
+  let settled = false; // true when the avatar has reached the stage and must follow it
+  let paused = false; // during actions (click, point) the section doesn't control the avatar
 
-  /** Progreso 0..1 del scroll dentro de la sección. */
+  /** 0..1 scroll progress within the section. */
   function readProgress() {
     const rect = section.getBoundingClientRect();
     const scrollable = rect.height - window.innerHeight;
@@ -31,23 +31,23 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
     return Math.min(1, Math.max(0, -rect.top / scrollable));
   }
 
-  /** La sección "manda" cuando su parte sticky ocupa la pantalla. */
+  /** The section is "in charge" when its sticky part fills the screen. */
   function isInside() {
     const rect = section.getBoundingClientRect();
     const middle = window.innerHeight / 2;
     return rect.top <= middle && rect.bottom >= middle;
   }
 
-  /** Centro del escenario en pantalla (sigue al escenario mientras se mueve con el scroll). */
+  /** Center of the stage on screen (follows the stage while it moves with the scroll). */
   function stageSpot() {
     const el = stage || section;
     const box = el.getBoundingClientRect();
-    // Se usa el alto real del escenario (no la parte visible) para que el tamaño no cambie.
+    // The stage's real height is used (not the visible part) so the size doesn't change.
     const height = Math.min(el.offsetHeight || box.height, window.innerHeight);
     const zoom = Math.min(1.6, Math.max(1, (height * 0.85) / avatar.size.height));
     return {
       x: box.left + box.width / 2,
-      // Pies a media altura + medio avatar: el avatar queda centrado en el escenario.
+      // Feet at half height + half avatar: the avatar is centered on the stage.
       y: box.top + box.height / 2 + (avatar.size.height * zoom * 0.95) / 2,
       zoom,
     };
@@ -86,7 +86,7 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
     });
   }
 
-  // Interpolación (lerp) para que el giro no tiemble; se detiene sola al llegar.
+  // Interpolation (lerp) so the turn doesn't jitter; stops on its own on arrival.
   function tick() {
     current += (target - current) * SMOOTHING;
     if (Math.abs(target - current) < 0.0005) current = target;
@@ -95,7 +95,7 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
     raf = current === target ? 0 : requestAnimationFrame(tick);
   }
 
-  /** Mantiene al avatar pegado al escenario mientras la sección se desplaza. */
+  /** Keeps the avatar attached to the stage while the section scrolls. */
   function followStage() {
     if (!settled) return;
     const spot = stageSpot();
@@ -121,14 +121,14 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
 
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onResize);
-  // Por si la página carga ya dentro de la sección.
+  // In case the page loads already inside the section.
   requestAnimationFrame(onScroll);
 
   return {
     get active() {
       return active;
     },
-    /** Suelta al avatar (sin zoom) y deja de controlarlo hasta resume(). */
+    /** Releases the avatar (no zoom) and stops controlling it until resume(). */
     async pause() {
       paused = true;
       cancelAnimationFrame(raf);
@@ -141,7 +141,7 @@ export function createScrollStory({ avatar, section, stage, depth, goHome, onPro
         await depth.setZoom(1, 400);
       }
     },
-    /** Vuelve a seguir el scroll (si la sección está en pantalla, el avatar regresa al escenario). */
+    /** Follows the scroll again (if the section is on screen, the avatar goes back to the stage). */
     resume() {
       paused = false;
       onScroll();

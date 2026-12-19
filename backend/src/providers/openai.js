@@ -1,4 +1,4 @@
-// Proveedor OpenAI (Responses API). Toda la lógica específica de OpenAI vive aquí.
+// OpenAI provider (Responses API). All the OpenAI-specific logic lives here.
 import OpenAI, { toFile } from "openai";
 
 import { EMOTIONS } from "../tools.js";
@@ -6,7 +6,7 @@ import { EMOTIONS } from "../tools.js";
 let client = null;
 function getClient() {
   if (!process.env.OPENAI_API_KEY) {
-    const error = new Error("Falta OPENAI_API_KEY en backend/.env");
+    const error = new Error("Missing OPENAI_API_KEY in backend/.env");
     error.code = "missing_api_key";
     error.status = 503;
     throw error;
@@ -15,7 +15,7 @@ function getClient() {
   return client;
 }
 
-// Respuesta estructurada: siempre llega { text, emotion }.
+// Structured response: { text, emotion } always arrives.
 const replyFormat = {
   type: "json_schema",
   name: "assistant_reply",
@@ -37,7 +37,7 @@ const replyFormat = {
  */
 export async function chat({ system, messages, tools = [], sections = [] }) {
   const openai = getClient();
-  // Los pasos de tour_page ocupan más tokens: con secciones, al menos 700.
+  // The tour_page steps take more tokens: with sections, at least 700.
   const baseTokens = Number(process.env.CHAT_MAX_TOKENS) || 300;
   const maxTokens = sections.length ? Math.max(700, baseTokens) : baseTokens;
   const response = await openai.responses.create({
@@ -53,7 +53,7 @@ export async function chat({ system, messages, tools = [], sections = [] }) {
     store: false,
   });
 
-  // Llamadas a funciones (function calling). El servidor no las ejecuta.
+  // Function calls (function calling). The server does not run them.
   const calls = (response.output || [])
     .filter((item) => item.type === "function_call")
     .map((item) => {
@@ -78,8 +78,8 @@ export async function chat({ system, messages, tools = [], sections = [] }) {
 }
 
 /**
- * Texto a voz. Devuelve { audio: Buffer, contentType }.
- * Nota: gpt-4o-mini-tts se apaga el 6 de enero de 2027; el frontend usa la voz del navegador si esto falla.
+ * Text to speech. Returns { audio: Buffer, contentType }.
+ * Note: gpt-4o-mini-tts shuts down on January 6, 2027; the frontend uses the browser voice if this fails.
  */
 export async function speak({ text }) {
   if ((process.env.TTS_MODEL || "").toLowerCase() === "none") {
@@ -98,7 +98,7 @@ export async function speak({ text }) {
   return { audio: Buffer.from(await response.arrayBuffer()), contentType: "audio/mpeg" };
 }
 
-/** Voz a texto. Recibe el audio grabado en el navegador y devuelve { text }. */
+/** Speech to text. Takes the audio recorded in the browser and returns { text }. */
 export async function transcribe({ audio, contentType }) {
   const openai = getClient();
   const ext = contentType.includes("ogg") ? "ogg" : contentType.includes("mp4") ? "mp4" : contentType.includes("wav") ? "wav" : "webm";

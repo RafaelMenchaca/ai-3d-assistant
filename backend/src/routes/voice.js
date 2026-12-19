@@ -5,7 +5,7 @@ const MAX_TTS_CHARS = 600;
 
 export const voiceRouter = Router();
 
-// Texto a voz: { text } -> audio/mpeg
+// Text to speech: { text } -> audio/mpeg
 voiceRouter.post("/tts", async (req, res, next) => {
   try {
     const text = String(req.body?.text || "").trim().slice(0, MAX_TTS_CHARS);
@@ -17,7 +17,7 @@ voiceRouter.post("/tts", async (req, res, next) => {
   }
 });
 
-// Voz a texto: cuerpo = audio grabado (audio/webm, audio/ogg, audio/mp4…) -> { text }
+// Speech to text: body = recorded audio (audio/webm, audio/ogg, audio/mp4…) -> { text }
 voiceRouter.post(
   "/stt",
   express.raw({ type: ["audio/*", "video/webm", "application/octet-stream"], limit: "8mb" }),

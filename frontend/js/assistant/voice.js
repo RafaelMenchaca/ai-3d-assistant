@@ -1,4 +1,4 @@
-// Voz: texto a voz (OpenAI o la voz del navegador), lip-sync aproximado y micrófono.
+// Voice: text to speech (OpenAI or the browser voice), approximate lip-sync and microphone.
 
 const STORAGE_KEY = "aia-audio";
 
@@ -6,7 +6,7 @@ export function createVoice({ apiBase, avatar }) {
   let enabled = localStorage.getItem(STORAGE_KEY) === "on";
   let audioCtx = null;
   let current = null; // { stop() }
-  // Sin servidor (apiBase null) se usa directo la voz del navegador; si /api/tts falla una vez, también.
+  // Without a server (apiBase null) the browser voice is used directly; same if /api/tts fails once.
   let serverVoiceWorks = apiBase !== null;
 
   function setEnabled(value) {
@@ -21,7 +21,7 @@ export function createVoice({ apiBase, avatar }) {
     avatar.setRate(1);
   }
 
-  /** Lip-sync aproximado: el volumen acelera o frena la animación de hablar. */
+  /** Approximate lip-sync: the volume speeds up or slows down the talking animation. */
   function followVolume(audioEl) {
     try {
       audioCtx ??= new AudioContext();
@@ -100,14 +100,14 @@ export function createVoice({ apiBase, avatar }) {
   }
 
   function speakWithBrowser(text) {
-    if (!("speechSynthesis" in window)) return Promise.reject(new Error("sin speechSynthesis"));
+    if (!("speechSynthesis" in window)) return Promise.reject(new Error("no speechSynthesis"));
     return new Promise((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "es-MX";
       utterance.voice = browserVoice();
-      utterance.pitch = 1.3; // un poco más aguda, más "anime"
+      utterance.pitch = 1.3; // slightly higher-pitched, more "anime"
       utterance.rate = 1.05;
-      // Sin acceso al volumen: la boca se mueve con cada palabra.
+      // No access to the volume: the mouth moves with each word.
       utterance.onboundary = () => {
         avatar.setRate(1.6);
         setTimeout(() => avatar.setRate(0.8), 140);
@@ -127,7 +127,7 @@ export function createVoice({ apiBase, avatar }) {
     });
   }
 
-  /** Dice el texto en voz alta. Se resuelve al terminar. */
+  /** Says the text out loud. Resolves when it finishes. */
   async function speak(text) {
     stop();
     if (serverVoiceWorks) {
@@ -135,7 +135,7 @@ export function createVoice({ apiBase, avatar }) {
         await speakWithServer(text);
         return "server";
       } catch (error) {
-        console.warn("[assistant] voz del servidor no disponible, uso la del navegador", error);
+        console.warn("[assistant] server voice not available, using the browser voice", error);
         serverVoiceWorks = false;
       }
     }
@@ -143,7 +143,7 @@ export function createVoice({ apiBase, avatar }) {
     return "browser";
   }
 
-  // ---------- Micrófono ----------
+  // ---------- Microphone ----------
   let recorder = null;
   let chunks = [];
 
@@ -171,7 +171,7 @@ export function createVoice({ apiBase, avatar }) {
     recorder.start();
   }
 
-  /** Detiene la grabación y devuelve el texto transcrito. */
+  /** Stops recording and returns the transcribed text. */
   function stopRecording() {
     return new Promise((resolve, reject) => {
       if (!recorder) return resolve("");
