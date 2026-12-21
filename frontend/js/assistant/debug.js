@@ -3,7 +3,7 @@
 export function createDebugPanel({ avatar, manifest, frames, goHome }) {
   const panel = document.createElement("aside");
   panel.className = "aia-debug";
-  panel.setAttribute("aria-label", "Panel de depuración del avatar");
+  panel.setAttribute("aria-label", "Avatar debug panel");
   const names = Object.keys(manifest.animations);
 
   panel.innerHTML = `
@@ -14,13 +14,13 @@ export function createDebugPanel({ avatar, manifest, frames, goHome }) {
       .join("")}</div>
     <label class="aia-debug-row">turn <input type="range" min="0" max="1" step="0.001" value="0" data-scrub /></label>
     <div class="aia-debug-row">
-      <button type="button" data-face="left">◀ izquierda</button>
-      <button type="button" data-face="right">derecha ▶</button>
+      <button type="button" data-face="left">◀ left</button>
+      <button type="button" data-face="right">right ▶</button>
     </div>
     <div class="aia-debug-row">
-      <button type="button" data-mode="move">Mover a un click</button>
-      <button type="button" data-mode="point">Tocar un click</button>
-      <button type="button" data-home>Casa</button>
+      <button type="button" data-mode="move">Move to a click</button>
+      <button type="button" data-mode="point">Tap a click</button>
+      <button type="button" data-home>Home</button>
     </div>
     <div class="aia-debug-status" data-status></div>
     <div class="aia-debug-frames" data-frames></div>
@@ -36,13 +36,13 @@ export function createDebugPanel({ avatar, manifest, frames, goHome }) {
 
   const updateFramesInfo = () => {
     framesInfo.textContent = names
-      .map((n) => `${n}: ${frames.isLoaded(n) ? (frames.hasRealFrames(n) ? "reales" : "placeholder") : "…"}`)
+      .map((n) => `${n}: ${frames.isLoaded(n) ? (frames.hasRealFrames(n) ? "real" : "placeholder") : "…"}`)
       .join(" · ");
   };
 
   const updateStatus = () => {
     const { x, y } = avatar.position;
-    status.textContent = `estado: ${avatar.stateName} · frame ${(avatar.current?.frame ?? 0) + 1} · ${avatar.facing} · pies (${Math.round(x)}, ${Math.round(y)}) · ${fps} fps${clickMode ? " · haz click en la página" : ""}`;
+    status.textContent = `state: ${avatar.stateName} · frame ${(avatar.current?.frame ?? 0) + 1} · ${avatar.facing} · feet (${Math.round(x)}, ${Math.round(y)}) · ${fps} fps${clickMode ? " · click on the page" : ""}`;
   };
 
   const off = avatar.on((event) => {

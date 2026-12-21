@@ -2,7 +2,14 @@
 
 const STORAGE_KEY = "aia-audio";
 
-export function createVoice({ apiBase, avatar }) {
+/**
+ * @param {object} opts
+ * @param {string|null} opts.apiBase
+ * @param {{ setRate(rate: number): void }} opts.avatar
+ * @param {"en"|"es"} [opts.lang]          language of the voice and the microphone
+ * @param {(key: string) => string} opts.t  text in the current language, for the friendly errors
+ */
+export function createVoice({ apiBase, avatar, lang = "en", t }) {
   let enabled = localStorage.getItem(STORAGE_KEY) === "on";
   let audioCtx = null;
   let current = null; // { stop() }
@@ -57,7 +64,7 @@ export function createVoice({ apiBase, avatar }) {
     const res = await fetch(`${apiBase}/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, lang }),
     });
     if (!res.ok) throw new Error(`tts ${res.status}`);
     const url = URL.createObjectURL(await res.blob());
@@ -92,9 +99,10 @@ export function createVoice({ apiBase, avatar }) {
 
   function browserVoice() {
     const voices = speechSynthesis.getVoices();
+    const preferred = lang === "es" ? /es[-_](MX|US|419)/i : /en[-_]US/i;
     return (
-      voices.find((v) => /es[-_](MX|US|419)/i.test(v.lang)) ||
-      voices.find((v) => v.lang?.toLowerCase().startsWith("es")) ||
+      voices.find((v) => preferred.test(v.lang)) ||
+      voices.find((v) => v.lang?.toLowerCase().startsWith(lang)) ||
       null
     );
   }
@@ -103,7 +111,7 @@ export function createVoice({ apiBase, avatar }) {
     if (!("speechSynthesis" in window)) return Promise.reject(new Error("no speechSynthesis"));
     return new Promise((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "es-MX";
+      utterance.lang = lang === "es" ? "es-MX" : "en-US";
       utterance.voice = browserVoice();
       utterance.pitch = 1.3; // slightly higher-pitched, more "anime"
       utterance.rate = 1.05;
@@ -154,15 +162,13 @@ export function createVoice({ apiBase, avatar }) {
 
   async function startRecording() {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      throw Object.assign(new Error("unsupported"), { friendly: "Tu navegador no me deja usar el micrófono. Escríbeme abajo." });
+      throw Object.assign(new Error("unsupported"), { friendly: t("micUnsupported") });
     }
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      throw Object.assign(new Error("denied"), {
-        friendly: "No tengo permiso para usar tu micrófono. Puedes activarlo en el candado de la barra de direcciones, o escribirme abajo.",
-      });
+      throw Object.assign(new Error("denied"), { friendly: t("micDenied") });
     }
     const mimeType = pickMimeType();
     recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -181,7 +187,7 @@ export function createVoice({ apiBase, avatar }) {
         rec.stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
         try {
-          const res = await fetch(`${apiBase}/stt`, {
+          const res = await fetch(`${apiBase}/stt?lang=${lang}`, {
             method: "POST",
             headers: { "Content-Type": blob.type.split(";")[0] || "audio/webm" },
             body: blob,
@@ -190,7 +196,7 @@ export function createVoice({ apiBase, avatar }) {
           if (!res.ok) throw Object.assign(new Error(data.error || "stt"), { friendly: data.message });
           resolve(data.text || "");
         } catch (error) {
-          error.friendly ??= "No pude entender el audio. Intenta otra vez o escríbeme.";
+          error.friendly ??= t("sttFailed");
           reject(error);
         }
       };
@@ -213,7 +219,14 @@ export function createVoice({ apiBase, avatar }) {
     get recording() {
       return Boolean(recorder);
     },
+    get lang() {
+      return lang;
+    },
     setEnabled,
+    /** Changes the language of the voice and the microphone (takes effect on the next phrase). */
+    setLanguage(value) {
+      lang = value;
+    },
     speak,
     stop,
     startRecording,

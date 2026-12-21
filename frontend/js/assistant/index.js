@@ -11,12 +11,12 @@ import { createPointer } from "./pointer.js";
 import { createVoice } from "./voice.js";
 import { createDrag } from "./drag.js";
 import { scanSections, sectionText } from "./sections.js";
+import { mergeStrings, t, matchLang, resolveLang } from "./i18n.js";
 
 const FIRST_ANIMATIONS = ["idle", "wave"];
 const LEAVE_MS = 400; // farewell: fades out and shrinks toward her feet
 const LEAVE_MS_REDUCED = 150;
-const HIDE_REPLY = "¡Va! Aquí abajo me encuentras 👋";
-const BACK_TEXT = "¡Ya volví!";
+const LANG_KEY = "aia-lang";
 const TOUR_MAX_STEPS = 8;
 const TOUR_PAUSE_MS = 400; // pause after describing each section
 const LOCAL_THINK_MS = 600; // minimum "thinking" time when the local brain replies
@@ -24,7 +24,46 @@ const LOCAL_THINK_MS = 600; // minimum "thinking" time when the local brain repl
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Lowercase and without accents, same as backend/src/providers/mock.js.
 const normalize = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+// Same, plus punctuation removed and spaces collapsed, for the quick commands.
+const clean = (text) => normalize(text).replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+
 const HIDE_COMMAND = /\b(ocultate|escondete|vete un rato|desaparece|minimizate)\b/;
+// English only counts at the start of a short message: "hide" yes, "how do you hide a button?" no.
+const HIDE_COMMAND_EN = /^(?:aiko )?(?:please |can you |could you )?(?:hide|go away|disappear|minimi[sz]e)\b/;
+const isHideCommand = (text) =>
+  HIDE_COMMAND.test(normalize(text)) || (HIDE_COMMAND_EN.test(clean(text)) && clean(text).split(" ").length <= 6);
+
+// "speak Spanish", "switch to English", "háblame en inglés", "en inglés porfa", "español"…
+// The language must close the message, so "how do you say hello in Spanish?" doesn't count.
+const LANG_WORDS = { english: "en", ingles: "en", spanish: "es", espanol: "es", castellano: "es" };
+const LANG_NAME = "(english|ingles|spanish|espanol|castellano)";
+const POLITE = "(?: please| pls| porfa| por favor| now| ya| again| otra vez)*";
+const LANG_ONLY = new RegExp(`^(?:in |en )?${LANG_NAME}${POLITE}$`);
+const LANG_VERB = new RegExp(
+  "^(?:(?:aiko|please|can you|could you|would you|puedes|podrias|por favor) )*" +
+    "(?:speak|talk|switch|change|use|reply|answer|respond|habla|hablame|hablemos|cambia|cambiate|cambiale|usa|responde|respondeme|contesta|contestame|pasate|pon)" +
+    `(?: [a-z]+){0,5}? ${LANG_NAME}${POLITE}$`
+);
+/** "en"/"es" if the message asks to switch language, otherwise null. */
+function languageCommand(text) {
+  const message = clean(text);
+  const match = message.match(LANG_ONLY) || message.match(LANG_VERB);
+  return match ? LANG_WORDS[match[1]] : null;
+}
+
+/** Separates set_language (it has no element, so it skips the queue) from the other actions. */
+function splitLanguage(actions = []) {
+  let language = null;
+  const rest = [];
+  for (const action of actions) {
+    if (action?.name !== "set_language") rest.push(action);
+    else language = matchLang(action.args?.lang) ?? language; // invalid langs are ignored
+  }
+  return { language, rest };
+}
+
+// A short phrase in exclamation marks comes out in a shout bubble.
+const SHOUT = { es: /^¡[^.?]{1,70}!$/, en: /^[^.?¡]{1,70}!$/ };
 
 /**
  * Creates the assistant inside `container`.
@@ -40,6 +79,12 @@ const HIDE_COMMAND = /\b(ocultate|escondete|vete un rato|desaparece|minimizate)\
  * @param {number} [options.height]       avatar height in px (CSS)
  * @param {boolean} [options.debug]       shows the debug panel
  * @param {boolean} [options.greet]       greets on load
+ * @param {string} [options.greeting]     greeting text; if given, it wins over the dictionary in every language
+ * @param {"en"|"es"} [options.lang]       starting language. Default: localStorage "aia-lang", otherwise "en".
+ * @param {{ en?: object, es?: object }} [options.strings]  overrides texts from i18n.js, per language
+ *   (for example { es: { greeting: "¡Bienvenido!" } }), without touching the library.
+ * @param {(lang: "en"|"es") => void} [options.onLanguageChange]  called after the language changes
+ *   (the page can use it to translate its own content)
  * @param {boolean} [options.draggable]   can be dragged with mouse, finger or arrow keys (default true).
  *   Where she is dropped becomes her "home" (saved in localStorage "aia-home"); double click sends her back to the corner.
  * @param {boolean} [options.hideable]    can be hidden with the "–" button or by telling her "ocúltate" (default true).
@@ -67,12 +112,20 @@ export function createAssistant(options = {}) {
     hideable = true,
     launcher: launcherOption = true,
     onHiddenChange,
-    greeting = "¡Hola! Escríbeme abajo y platicamos.",
+    greeting,
+    lang: langOption,
+    strings: stringOverrides,
+    onLanguageChange,
     scrollSection = null,
     onScrollProgress,
     onScrollActive,
   } = options;
   if (!container) throw new Error("createAssistant: options.container is missing");
+
+  const strings = mergeStrings(stringOverrides);
+  let lang = resolveLang(langOption ?? readStoredLang());
+  /** Text in the current language. */
+  const tr = (key, vars) => t(strings, lang, key, vars);
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cleanups = [];
@@ -91,8 +144,8 @@ export function createAssistant(options = {}) {
   let drag = null;
   let hidden = hideable && readHidden(); // target state (what anyone reading `hidden` will see)
   let visibility = Promise.resolve(); // queue of hide/show animations
-  const chat = createChat({ apiBase });
-  const voice = createVoice({ apiBase, avatar: { setRate: (rate) => avatar?.setRate(rate) } });
+  const chat = createChat({ apiBase, t: tr });
+  const voice = createVoice({ apiBase, lang, t: tr, avatar: { setRate: (rate) => avatar?.setRate(rate) } });
   if (localStorage.getItem("aia-audio") === null && audioDefault) voice.setEnabled(true);
   const chatBar = withChat
     ? createChatBar({
@@ -100,6 +153,7 @@ export function createAssistant(options = {}) {
         onMic: apiBase === null ? undefined : () => toggleMic(), // without a server there is no /stt
         onToggleAudio: (on) => voice.setEnabled(on),
         audioOn: voice.enabled,
+        t: tr,
       })
     : null;
   if (chatBar) cleanups.push(() => chatBar.destroy());
@@ -125,11 +179,11 @@ export function createAssistant(options = {}) {
       ${draggable ? '<div class="aia-grab"></div>' : ""}
       ${
         hideable
-          ? '<button class="aia-hide" type="button" aria-label="Ocultar a la asistente" title="Ocultar a la asistente">–</button>'
+          ? '<button class="aia-hide" type="button">–</button>'
           : ""
       }
     </div>
-    <div class="aia-loading" role="status">Cargando avatar…</div>
+    <div class="aia-loading" role="status"></div>
   `;
   container.append(root);
   const el = (selector) => root.querySelector(selector);
@@ -154,8 +208,6 @@ export function createAssistant(options = {}) {
     launcher = document.createElement("button");
     launcher.type = "button";
     launcher.className = "aia-launcher";
-    launcher.setAttribute("aria-label", "Mostrar a la asistente");
-    launcher.title = "Mostrar a la asistente";
     launcher.innerHTML = '<span class="aia-launcher-icon" aria-hidden="true">✨</span>';
     document.body.append(launcher);
   } else if (hideable && launcherOption instanceof HTMLElement) {
@@ -169,6 +221,20 @@ export function createAssistant(options = {}) {
       if (ownLauncher) launcher.remove();
     });
   }
+
+  /** Puts the assistant's own labels in the current language (the chat bar has its own updateText). */
+  function updateTexts() {
+    for (const button of [hideButton, ownLauncher && launcher]) {
+      if (!button) continue;
+      const label = tr(button === hideButton ? "hideButton" : "showButton");
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+    el(".aia-grab")?.setAttribute("aria-label", tr("dragLabel"));
+    const loading = el(".aia-loading");
+    if (loading) loading.textContent = tr("failed" in loading.dataset ? "loadError" : "loading");
+  }
+  updateTexts();
 
   // If she was left hidden last time, she starts hidden (no farewell).
   if (hidden) {
@@ -294,6 +360,7 @@ export function createAssistant(options = {}) {
           if (!busy) act("wave");
         },
         onReset: () => resetHome(),
+        label: tr("dragLabel"),
       });
       cleanups.push(() => drag.destroy());
     }
@@ -323,7 +390,8 @@ export function createAssistant(options = {}) {
 
     bubbles = createBubbles({ avatar, reducedMotion });
     cleanups.push(() => bubbles.destroy());
-    if (greet && greeting && !hidden) setTimeout(() => !busy && !hidden && bubbles.show(greeting), 500);
+    const greetText = greeting ?? tr("greeting");
+    if (greet && greetText && !hidden) setTimeout(() => !busy && !hidden && bubbles.show(greetText), 500);
 
     if (scrollSection) {
       story = createScrollStory({
@@ -365,7 +433,10 @@ export function createAssistant(options = {}) {
   })().catch((error) => {
     console.error("[assistant]", error);
     const loading = root.querySelector(".aia-loading");
-    if (loading) loading.textContent = "No se pudo cargar el avatar";
+    if (loading) {
+      loading.dataset.failed = "";
+      loading.textContent = tr("loadError");
+    }
     throw error;
   });
 
@@ -401,7 +472,7 @@ export function createAssistant(options = {}) {
     await ready;
     const spoke = await speakAloud(text);
     if (!spoke) {
-      const shout = emotion === "surprised" || (/^¡[^.?]{1,70}!$/.test(text.trim()) && text.length < 70);
+      const shout = emotion === "surprised" || (SHOUT[lang].test(text.trim()) && text.length < 70);
       act("talk");
       const bubble = bubbles.show(text, { variant: shout ? "shout" : "normal" });
       await bubble.done;
@@ -427,7 +498,7 @@ export function createAssistant(options = {}) {
         chatBar?.setRecording(true);
         act("think"); // listening
       } catch (error) {
-        await say(error.friendly || "No pude usar el micrófono.", { emotion: "thinking" });
+        await say(error.friendly || tr("micFailed"), { emotion: "thinking" });
       }
       return;
     }
@@ -443,7 +514,7 @@ export function createAssistant(options = {}) {
     }
     chatBar?.setBusy(false);
     if (!text) {
-      await say("No escuché nada. ¿Lo intentamos otra vez?", { emotion: "thinking" });
+      await say(tr("heardNothing"), { emotion: "thinking" });
       return;
     }
     showSubtitle(`🎤 ${text}`);
@@ -453,7 +524,7 @@ export function createAssistant(options = {}) {
 
   /** Asks the server for the reply, or the local brain if there is no server or it can't be reached. */
   async function getReply(text) {
-    const context = { pageElements: scanElements(), pageSections: scanSections() };
+    const context = { pageElements: scanElements(), pageSections: scanSections(), lang };
     if (apiBase !== null) {
       try {
         return await chat.send(text, context);
@@ -462,7 +533,7 @@ export function createAssistant(options = {}) {
         if (!localReply || error.message !== "network") throw error;
       }
     } else if (!localReply) {
-      throw Object.assign(new Error("no_server"), { friendly: "Aquí no tengo un servidor para responderte." });
+      throw Object.assign(new Error("no_server"), { friendly: tr("noServer") });
     }
     const [reply] = await Promise.all([localReply(text, context), wait(LOCAL_THINK_MS)]);
     return { text: reply.text, emotion: reply.emotion || "neutral", actions: reply.actions || [] };
@@ -474,6 +545,35 @@ export function createAssistant(options = {}) {
     chatBar?.setAudio(voice.enabled);
   }
 
+  function readStoredLang() {
+    try {
+      return localStorage.getItem(LANG_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Switches language live: chat bar, buttons, voice and what is sent to the server.
+   * If she is busy (tour, actions), only the texts change; `announce` only speaks when she is free.
+   */
+  function setLanguage(value, { announce = false } = {}) {
+    const next = matchLang(value);
+    if (!next || next === lang) return Promise.resolve(false);
+    lang = next;
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+    } catch {
+      /* no localStorage: the language only lasts for this visit */
+    }
+    voice.setLanguage(lang);
+    chatBar?.updateText();
+    updateTexts();
+    onLanguageChange?.(lang);
+    if (announce && !busy && !runningActions && !hidden) return say(tr("languageChanged")).then(() => true);
+    return Promise.resolve(true);
+  }
+
   /** Sends a message to the AI: thinks, replies in a bubble and goes back to idle. */
   async function ask(text) {
     if (hidden) return null;
@@ -483,15 +583,27 @@ export function createAssistant(options = {}) {
     try {
       await ready;
       // "ocúltate", "vete un rato"…: handled here, without calling the AI.
-      if (hideable && HIDE_COMMAND.test(normalize(text))) {
+      if (hideable && isHideCommand(text)) {
+        const hideReply = tr("hideReply");
         voice.stop();
         bubbles.clear();
         act("talk");
-        await bubbles.show(HIDE_REPLY).done;
+        await bubbles.show(hideReply).done;
         await wait(700);
         act("idle");
         await hide();
-        return { text: HIDE_REPLY, emotion: "happy", actions: [] };
+        return { text: hideReply, emotion: "happy", actions: [] };
+      }
+      // "speak Spanish", "háblame en inglés"…: also handled here, and it works without a server.
+      const askedLang = languageCommand(text);
+      if (askedLang) {
+        const already = askedLang === lang;
+        if (!already) setLanguage(askedLang);
+        const langReply = tr(already ? "languageAlready" : "languageChanged");
+        voice.stop();
+        bubbles.clear();
+        await say(langReply, { emotion: "happy" });
+        return { text: langReply, emotion: "happy", actions: [] };
       }
       bubbles.clear();
       const thought = bubbles.thinking();
@@ -501,18 +613,21 @@ export function createAssistant(options = {}) {
         reply = await getReply(text.trim());
       } catch (error) {
         thought.close();
-        await say(error.friendly || "Algo salió mal. Intenta otra vez.", { emotion: "thinking" });
+        await say(error.friendly || tr("genericError"), { emotion: "thinking" });
         return null;
       }
       thought.close();
-      if (reply.actions?.length) {
+      // set_language goes first, so the reply is already spoken in the new language.
+      const { language, rest } = splitLanguage(reply.actions);
+      if (language) setLanguage(language);
+      if (rest.length) {
         // Says her phrase and then performs the actions in order.
         const spoke = await speakAloud(reply.text);
         if (!spoke) {
           act("talk");
           await bubbles.show(reply.text, { variant: "normal" }).done;
         }
-        await runActions(reply.actions);
+        await runActions(rest);
       } else {
         await say(reply.text, { emotion: reply.emotion });
       }
@@ -524,8 +639,11 @@ export function createAssistant(options = {}) {
   }
 
   /** Runs actions [{ name, args: { id } }] in a queue and then goes back to her place. */
-  async function runActions(actions) {
+  async function runActions(allActions) {
     await ready;
+    const { language, rest: actions } = splitLanguage(allActions);
+    if (language) setLanguage(language);
+    if (!actions.length) return [];
     // A tour doesn't start if she was hidden while saying her opening phrase.
     if (hidden && actions.some((a) => a.name === "tour_section")) return [];
     let finished;
@@ -599,7 +717,7 @@ export function createAssistant(options = {}) {
   }
 
   /** Tour without AI (zero tokens): uses the marked sections as they are. */
-  async function tour({ intro = "¡Te enseño la página!" } = {}) {
+  async function tour({ intro = tr("tourIntro") } = {}) {
     if (hidden || busy) return null;
     busy = true;
     chatBar?.setBusy(true);
@@ -608,12 +726,12 @@ export function createAssistant(options = {}) {
       if (hidden) return null;
       const sections = scanSections();
       if (!sections.length) {
-        await say("No encontré secciones para explicarte.", { emotion: "thinking" });
+        await say(tr("noSections"), { emotion: "thinking" });
         return null;
       }
       const actions = sections
         .slice(0, TOUR_MAX_STEPS)
-        .map((s) => ({ name: "tour_section", args: { id: s.id, text: sectionText(s) } }));
+        .map((s) => ({ name: "tour_section", args: { id: s.id, text: sectionText(s, lang, strings) } }));
       voice.stop();
       bubbles.clear();
       if (intro) {
@@ -746,7 +864,7 @@ export function createAssistant(options = {}) {
     root.classList.remove("is-leaving");
     story?.resume();
     act("wave");
-    bubbles.show(BACK_TEXT);
+    bubbles.show(tr("backText"));
     await wait(reducedMotion ? LEAVE_MS_REDUCED : LEAVE_MS);
     onHiddenChange?.(false);
   }
@@ -789,6 +907,10 @@ export function createAssistant(options = {}) {
       return busy || runningActions;
     },
     setAudio,
+    get lang() {
+      return lang;
+    },
+    setLanguage,
     voice,
     get history() {
       return chat.history;
