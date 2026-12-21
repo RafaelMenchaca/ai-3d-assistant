@@ -1,6 +1,7 @@
 // Sections the assistant can explain on a tour.
 // This is not scraping: it only reads this page's own DOM and builds a short list.
 import { ASSISTANT_SELECTOR, isUsable, isInViewport } from "./actions.js";
+import { STRINGS, DEFAULT_LANG, t } from "./i18n.js";
 
 const MAX_SECTIONS = 10;
 const MAX_DESCRIPTION = 160;
@@ -64,7 +65,7 @@ export function scanSections(root = document) {
   });
 }
 
-/** What she says in each section when there is no AI: the description or "Aquí está {título}.". */
-export function sectionText(section) {
-  return section.description || `Aquí está ${section.title}.`;
+/** What she says in each section when there is no AI: the description or sectionFallback ("Here's {title}."). */
+export function sectionText(section, lang = DEFAULT_LANG, strings = STRINGS) {
+  return section.description || t(strings, lang, "sectionFallback", { title: section.title });
 }

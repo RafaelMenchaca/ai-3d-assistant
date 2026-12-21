@@ -18,11 +18,12 @@ const KEY_STEP_BIG = 72;
  * @param {() => void} [opts.onClick]
  * @param {() => void} [opts.onReset]   double click/tap or Home key
  * @param {(dragging: boolean) => void} [opts.onDragStateChange]
+ * @param {string} [opts.label]                     aria-label of the grab area (createAssistant updates it on language change)
  */
-export function createDrag({ avatar, grabEl, canDrag, clamp, onGrab, onMove, onDrop, onClick, onReset, onDragStateChange }) {
+export function createDrag({ avatar, grabEl, canDrag, clamp, onGrab, onMove, onDrop, onClick, onReset, onDragStateChange, label }) {
   grabEl.tabIndex = 0;
   grabEl.setAttribute("role", "button");
-  grabEl.setAttribute("aria-label", "Mover a la asistente (flechas para mover, Inicio para volver a la esquina)");
+  if (label) grabEl.setAttribute("aria-label", label);
 
   let press = null; // { id, startX, startY, offsetX, offsetY, origin, dragging, anchorX }
   let lastTap = 0;
