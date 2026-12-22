@@ -1,6 +1,18 @@
 // Voice: text to speech (OpenAI or the browser voice), approximate lip-sync and microphone.
 
 const STORAGE_KEY = "aia-audio";
+const VOICES_WAIT_MS = 1500;
+const VOICES_QUIET_MS = 150;
+
+// Browser voices: prefer these female voices (matched by name, in this order) for each language.
+const FEMALE_VOICES = {
+  en: ["Jenny", "Aria", "Zira", "Samantha", "Google US English", "Female"],
+  es: ["Sabina", "Dalia", "Paulina", "Helena", "Monica", "Google español"],
+};
+// Voices to skip. Whole words, so "Female" doesn't count as "Male".
+const MALE_VOICE = /\b(david|mark|guy|raul|jorge|male)\b/i;
+// Lowercase and without accents, so "Raúl" and "Mónica" also match.
+const plain = (text = "") => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 /**
  * @param {object} opts
@@ -15,6 +27,7 @@ export function createVoice({ apiBase, avatar, lang = "en", t }) {
   let current = null; // { stop() }
   // Without a server (apiBase null) the browser voice is used directly; same if /api/tts fails once.
   let serverVoiceWorks = apiBase !== null;
+  let voicesSettled = false; // the browser's voice list has finished loading
 
   function setEnabled(value) {
     enabled = Boolean(value);
@@ -100,15 +113,50 @@ export function createVoice({ apiBase, avatar, lang = "en", t }) {
   function browserVoice() {
     const voices = speechSynthesis.getVoices();
     const preferred = lang === "es" ? /es[-_](MX|US|419)/i : /en[-_]US/i;
-    return (
-      voices.find((v) => preferred.test(v.lang)) ||
-      voices.find((v) => v.lang?.toLowerCase().startsWith(lang)) ||
-      null
-    );
+    const inLang = voices.filter((v) => v.lang?.toLowerCase().startsWith(lang));
+    const female = inLang.filter((v) => !MALE_VOICE.test(plain(v.name)));
+    // Known female voices first, in FEMALE_VOICES order; same name, the preferred region wins.
+    for (const name of FEMALE_VOICES[lang] || []) {
+      const matches = female.filter((v) => plain(v.name).includes(plain(name)));
+      const match = matches.find((v) => preferred.test(v.lang)) || matches[0];
+      if (match) return match;
+    }
+    // Otherwise the previous logic, still skipping male voices when there is any other.
+    for (const list of [female, inLang]) {
+      const match = list.find((v) => preferred.test(v.lang)) || list[0];
+      if (match) return match;
+    }
+    return null;
   }
 
-  function speakWithBrowser(text) {
-    if (!("speechSynthesis" in window)) return Promise.reject(new Error("no speechSynthesis"));
+  /**
+   * Chrome fills getVoices() late and in steps (online voices first, then the system ones).
+   * The first time, waits until voiceschanged stays quiet for VOICES_QUIET_MS (at most VOICES_WAIT_MS).
+   */
+  function voicesReady() {
+    if (voicesSettled) return Promise.resolve();
+    return new Promise((resolve) => {
+      let quiet = 0;
+      const finish = () => {
+        clearTimeout(quiet);
+        clearTimeout(cap);
+        speechSynthesis.removeEventListener("voiceschanged", restart);
+        voicesSettled = speechSynthesis.getVoices().length > 0;
+        resolve();
+      };
+      const restart = () => {
+        clearTimeout(quiet);
+        quiet = setTimeout(finish, VOICES_QUIET_MS);
+      };
+      const cap = setTimeout(finish, VOICES_WAIT_MS);
+      speechSynthesis.addEventListener("voiceschanged", restart);
+      if (speechSynthesis.getVoices().length) restart();
+    });
+  }
+
+  async function speakWithBrowser(text) {
+    if (!("speechSynthesis" in window)) throw new Error("no speechSynthesis");
+    await voicesReady();
     return new Promise((resolve, reject) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = lang === "es" ? "es-MX" : "en-US";
