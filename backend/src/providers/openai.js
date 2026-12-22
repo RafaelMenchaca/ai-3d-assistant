@@ -2,6 +2,13 @@
 import OpenAI, { toFile } from "openai";
 
 import { EMOTIONS } from "../tools.js";
+import { msg, pickLang } from "../i18n.js";
+
+// Default voice style per language (TTS_INSTRUCTIONS in .env overrides both).
+const VOICE_STYLE = {
+  en: "Speak in natural American English with a cheerful, youthful, expressive voice, like a friendly anime character.",
+  es: "Habla en español latino neutro, con voz alegre, juvenil y expresiva, como un personaje de anime amable.",
+};
 
 let client = null;
 function getClient() {
@@ -24,7 +31,7 @@ const replyFormat = {
     type: "object",
     additionalProperties: false,
     properties: {
-      text: { type: "string", description: "Respuesta corta para el globo de diálogo." },
+      text: { type: "string", description: "Short reply for the speech bubble, in the current language." },
       emotion: { type: "string", enum: EMOTIONS },
     },
     required: ["text", "emotion"],
@@ -81,32 +88,31 @@ export async function chat({ system, messages, tools = [], sections = [] }) {
  * Text to speech. Returns { audio: Buffer, contentType }.
  * Note: gpt-4o-mini-tts shuts down on January 6, 2027; the frontend uses the browser voice if this fails.
  */
-export async function speak({ text }) {
+export async function speak({ text, lang }) {
+  lang = pickLang(lang);
   if ((process.env.TTS_MODEL || "").toLowerCase() === "none") {
-    throw Object.assign(new Error("Voz de OpenAI desactivada (TTS_MODEL=none)."), { status: 501, code: "not_implemented" });
+    throw Object.assign(new Error(msg(lang, "ttsDisabled")), { status: 501, code: "not_implemented" });
   }
   const openai = getClient();
   const response = await openai.audio.speech.create({
     model: process.env.TTS_MODEL || "gpt-4o-mini-tts",
     voice: process.env.TTS_VOICE || "marin",
     input: text,
-    instructions:
-      process.env.TTS_INSTRUCTIONS ||
-      "Habla en español latino neutro, con voz alegre, juvenil y expresiva, como un personaje de anime amable.",
+    instructions: process.env.TTS_INSTRUCTIONS || VOICE_STYLE[lang],
     response_format: "mp3",
   });
   return { audio: Buffer.from(await response.arrayBuffer()), contentType: "audio/mpeg" };
 }
 
 /** Speech to text. Takes the audio recorded in the browser and returns { text }. */
-export async function transcribe({ audio, contentType }) {
+export async function transcribe({ audio, contentType, lang }) {
   const openai = getClient();
   const ext = contentType.includes("ogg") ? "ogg" : contentType.includes("mp4") ? "mp4" : contentType.includes("wav") ? "wav" : "webm";
   const file = await toFile(audio, `grabacion.${ext}`, { type: contentType });
   const result = await openai.audio.transcriptions.create({
     model: process.env.STT_MODEL || "gpt-transcribe",
     file,
-    language: "es",
+    language: pickLang(lang),
   });
   return { text: (result.text || "").trim() };
 }
