@@ -10,6 +10,7 @@ import {
   normalizeActions,
   fallbackText,
 } from "../tools.js";
+import { msg, pickLang } from "../i18n.js";
 
 const MAX_HISTORY = 12;
 const MAX_CHARS = 1000;
@@ -19,8 +20,9 @@ export const chatRouter = Router();
 chatRouter.post("/chat", async (req, res, next) => {
   try {
     const { messages, pageElements, pageSections } = req.body || {};
+    const lang = pickLang(req.body?.lang);
     if (!Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({ error: "bad_request", message: "Envía { messages: [...] }." });
+      return res.status(400).json({ error: "bad_request", message: msg(lang, "badMessages") });
     }
     // Cleans and trims the history.
     const clean = messages
@@ -28,7 +30,7 @@ chatRouter.post("/chat", async (req, res, next) => {
       .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }))
       .slice(-MAX_HISTORY);
     if (!clean.length || clean.at(-1).role !== "user") {
-      return res.status(400).json({ error: "bad_request", message: "El último mensaje debe ser del usuario." });
+      return res.status(400).json({ error: "bad_request", message: msg(lang, "lastNotUser") });
     }
 
     const elements = sanitizeElements(pageElements);
@@ -38,17 +40,20 @@ chatRouter.post("/chat", async (req, res, next) => {
       system: buildSystemPrompt({
         elementsText: describeElements(elements),
         sectionsText: describeSections(sections),
+        lang,
       }),
       messages: clean,
-      tools: elements.length || sections.length ? tools : [],
+      // set_language works on any page; the others need marked elements or sections.
+      tools: elements.length || sections.length ? tools : tools.filter((tool) => tool.name === "set_language"),
       elements,
       sections,
+      lang,
     });
 
     // Normalized response for the browser, whatever the provider.
-    const { actions, emotion } = normalizeActions(reply.calls || [], elements, sections);
+    const { actions, emotion, alreadyInLang } = normalizeActions(reply.calls || [], elements, sections, lang);
     res.json({
-      text: reply.text || fallbackText(actions),
+      text: reply.text || fallbackText(actions, lang, alreadyInLang),
       emotion: emotion || (actions.length && reply.emotion === "neutral" ? "happy" : reply.emotion),
       actions,
     });

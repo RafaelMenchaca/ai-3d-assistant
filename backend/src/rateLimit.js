@@ -1,4 +1,6 @@
 // Very simple in-memory rate limit: N requests per minute per IP.
+import { msg, requestLang } from "./i18n.js";
+
 export function rateLimit({ max = 20, windowMs = 60_000 } = {}) {
   const hits = new Map();
   setInterval(() => hits.clear(), windowMs).unref();
@@ -9,7 +11,7 @@ export function rateLimit({ max = 20, windowMs = 60_000 } = {}) {
     if (count > max) {
       return res.status(429).json({
         error: "rate_limited",
-        message: "Vas muy rápido. Espera un momento antes de escribir otra vez.",
+        message: msg(requestLang(req), "rateLimited"),
       });
     }
     next();
