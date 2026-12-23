@@ -1,10 +1,48 @@
 import { config } from "./config.js";
 import { createAssistant } from "./assistant/index.js";
+import { matchLang } from "./assistant/i18n.js";
 import { localReply } from "./demo/local-brain.js";
+import { applyPageLanguage, pageText } from "./demo/page-strings.js";
 
 const root = document.documentElement;
 const THEME_KEY = "demo-theme";
+const LANG_KEY = "aia-lang"; // the same key the assistant uses, so both always agree
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Starting language: ?lang=en|es → saved language → English.
+const urlLang = matchLang(new URLSearchParams(location.search).get("lang"));
+let lang = urlLang ?? matchLang(readStoredLang()) ?? "en";
+if (urlLang) saveLang(urlLang);
+const tp = (key, vars) => pageText(lang, key, vars);
+// Before the assistant exists, so its section scan already reads this language.
+applyPageLanguage(lang);
+
+function readStoredLang() {
+  try {
+    return localStorage.getItem(LANG_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveLang(value) {
+  try {
+    localStorage.setItem(LANG_KEY, value);
+  } catch {
+    /* no localStorage: the language only lasts for this visit */
+  }
+}
+
+/** The page follows Aiko: called on every switch (button, chat, AI or set_language). */
+function onLanguageChange(next) {
+  lang = next;
+  applyPageLanguage(lang);
+  refreshApiStatus();
+  // If the URL says ?lang=, it is updated too, so a reload keeps the new language.
+  // (Plain replace: URLSearchParams would turn ?offline into ?offline=.)
+  const search = location.search.replace(/([?&]lang=)[^&]*/, `$1${lang}`);
+  if (search !== location.search) history.replaceState(history.state, "", search + location.hash);
+}
 
 // Light/dark theme
 function setTheme(theme) {
@@ -43,21 +81,29 @@ const modal = document.querySelector("#contact-modal");
 document.querySelector("#btn-contact").addEventListener("click", () => modal.showModal());
 
 // Backend status. Without it the page works the same, with the local brain.
+// The state is kept so the text can be redrawn in the other language.
 const status = document.querySelector("#api-status");
-if (config.apiBase === null) {
-  status.textContent = "Modo demo (sin servidor)";
-  status.title = "Aiko responde con frases programadas, sin IA real.";
-} else {
+let apiState = config.apiBase === null ? { mode: "offline" } : { mode: "checking" };
+
+function refreshApiStatus() {
+  const { mode, provider } = apiState;
+  const texts = {
+    checking: [tp("api.checking"), tp("api.title")],
+    offline: [tp("api.offline"), tp("api.offlineTitle")],
+    ok: [tp("api.ok", { provider }), tp("api.title")],
+    down: [tp("api.down"), tp("api.downTitle", { url: config.apiBase })],
+  };
+  [status.textContent, status.title] = texts[mode];
+  status.classList.toggle("is-ok", mode === "ok");
+}
+refreshApiStatus();
+
+if (config.apiBase !== null) {
   fetch(`${config.apiBase}/health`)
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
-    .then((data) => {
-      status.textContent = `API: conectada (${data.provider})`;
-      status.classList.add("is-ok");
-    })
-    .catch(() => {
-      status.textContent = "Modo demo (servidor apagado)";
-      status.title = `No responde ${config.apiBase}/health: Aiko usa frases programadas, sin IA real.`;
-    });
+    .then((data) => (apiState = { mode: "ok", provider: data.provider }))
+    .catch(() => (apiState = { mode: "down" }))
+    .finally(refreshApiStatus);
 }
 
 // Scroll section texts: they change with the turn's progress.
@@ -77,13 +123,21 @@ const assistant = createAssistant({
   manifestUrl: "avatar/manifest.json",
   apiBase: config.apiBase,
   localReply,
+  lang,
+  onLanguageChange,
   debug,
   scrollSection: document.querySelector("#scroll-story"),
   onScrollProgress: updateStory,
 });
 if (debug) window.assistant = assistant; // to experiment from the console with ?debug
 
-// Landing demos: "Dame un tour", "Pruébalo" buttons and suggested phrases.
+// EN / ES button in the header. Aiko can tap it too (data-ai-id="language").
+const otherLang = () => (assistant.lang === "en" ? "es" : "en");
+document.querySelector("#btn-lang").addEventListener("click", () => {
+  assistant.setLanguage(otherLang(), { announce: true });
+});
+
+// Landing demos: "Give me a tour", "Try it" buttons and suggested phrases.
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const doAction = (name, id) => assistant.runActions([{ name, args: { id } }]);
 
@@ -91,12 +145,13 @@ const demos = {
   tour: () => assistant.tour(),
   bubble: () => {
     assistant.setAudio(false); // with the voice on she would speak instead of showing the bubble
-    return assistant.say("¡Así platico! Mis globos parecen de cómic y se escriben letra por letra.");
+    return assistant.say(tp("demo.bubble"));
   },
   voice: () => {
     assistant.setAudio(true);
-    return assistant.say("¡Ahora me escuchas! Y aquí abajo salen mis subtítulos.", { emotion: "happy" });
+    return assistant.say(tp("demo.voice"), { emotion: "happy" });
   },
+  language: () => assistant.setLanguage(otherLang(), { announce: true }),
   click: () => doAction("click_element", "theme"),
   point: () => doAction("point_at", "surprise"),
   scroll: () => doAction("scroll_to", "skills"),
@@ -130,6 +185,9 @@ async function runDemo(demo) {
 }
 
 for (const button of demoButtons) {
-  const { demo, ask } = button.dataset;
-  button.addEventListener("click", () => runDemo(ask ? () => assistant.ask(ask) : demos[demo]));
+  // data-ask is read on each click: it changes with the language.
+  button.addEventListener("click", () => {
+    const { demo, ask } = button.dataset;
+    runDemo(ask ? () => assistant.ask(ask) : demos[demo]);
+  });
 }

@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="es" data-theme="light">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Aiko · Asistente anime con IA</title>
-    <meta name="description" content="Aiko es una asistente anime que vive en tu página web: platica, señala, hace click por ti y te da un recorrido. Hecha con HTML, CSS y JavaScript puro." />
+    <title>Aiko · AI anime assistant</title>
+    <meta name="description" content="Aiko is an anime assistant who lives on your web page: she chats, points, clicks for you and gives you a tour. Made with plain HTML, CSS and JavaScript." />
     <meta name="theme-color" content="#f6f4ff" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Aiko · Asistente anime con IA" />
-    <meta property="og:description" content="Una asistente anime que vive en tu página: platica, señala, hace click y te da un recorrido." />
+    <meta property="og:title" content="Aiko · AI anime assistant" />
+    <meta property="og:description" content="An anime assistant who lives on your page: she chats, points, clicks and gives you a tour." />
     <!-- TODO: add og:image (1200 x 630, with an absolute URL) and og:url once the site has an address. -->
     <!-- When the API lives on a domain, uncomment this (see js/config.js and section 10 of the README):
     <meta name="aia-api-base" content="https://api.your-domain.com/api" />
@@ -18,143 +18,180 @@
     <link rel="stylesheet" href="css/assistant.css" />
   </head>
   <body>
+    <!-- Translations live in js/demo/page-strings.js:
+         data-i18n = text, data-i18n-html = text with markup, data-i18n-attr = "attribute:key; attribute:key". -->
     <header class="site-header">
       <a class="logo" href="#home">✦ Aiko</a>
-      <nav aria-label="Secciones">
-        <a href="#features">Qué hace</a>
+      <nav aria-label="Sections" data-i18n-attr="aria-label:nav.label">
+        <a href="#features" data-i18n="nav.features">Features</a>
         <a href="#scroll-story">360°</a>
-        <a href="#playground">Pruébala</a>
-        <a href="#how">Cómo funciona</a>
-        <a href="#projects">Proyectos</a>
-        <a href="#about">Sobre mí</a>
-        <a href="#skills">Habilidades</a>
+        <a href="#playground" data-i18n="nav.playground">Try it</a>
+        <a href="#how" data-i18n="nav.how">How it works</a>
+        <a href="#projects" data-i18n="nav.projects">Projects</a>
+        <a href="#about" data-i18n="nav.about">About me</a>
+        <a href="#skills" data-i18n="nav.skills">Skills</a>
       </nav>
-      <span class="api-status" id="api-status" title="Estado del backend">API: comprobando…</span>
+      <!-- main.js writes its text in the current language -->
+      <span class="api-status" id="api-status" title="Backend status">API: checking…</span>
+      <button type="button" class="lang-toggle" id="btn-lang" data-ai-id="language"
+              data-ai-label="Language button (English / Español)" aria-label="Cambiar a español" title="Cambiar a español"
+              data-i18n-attr="data-ai-label:lang.label; aria-label:lang.switch; title:lang.switch">
+        <span data-lang="en">EN</span><span data-lang="es">ES</span>
+      </button>
     </header>
 
     <main>
-      <section class="hero" id="home" data-ai-id="home" data-ai-label="Inicio" data-aiko-title="Inicio"
-               data-aiko="La portada: aquí puedes pedirme un tour, cambiar el tema, ver una sorpresa o abrir el contacto.">
+      <section class="hero" id="home" data-ai-id="home" data-ai-label="Home" data-aiko-title="Home"
+               data-aiko="The front page: here you can ask me for a tour, change the theme, see a surprise or open the contact window."
+               data-i18n-attr="data-ai-label:home.label; data-aiko-title:home.label; data-aiko:home.aiko">
         <h1>Aiko</h1>
-        <p class="hero-lead">Una asistente anime que vive en tu página: platica, señala, hace click y te da un recorrido.</p>
+        <p class="hero-lead" data-i18n="home.lead">An anime assistant who lives on your page: she chats, points, clicks and gives you a tour.</p>
         <div class="actions">
-          <button type="button" data-demo="tour">Dame un tour</button>
-          <button type="button" class="button-soft" id="btn-theme" data-ai-id="theme" data-ai-label="Botón Cambiar tema">
-            Cambiar tema
-          </button>
-          <button type="button" class="button-soft" id="btn-surprise" data-ai-id="surprise" data-ai-label="Botón Mostrar sorpresa">
-            Mostrar sorpresa
-          </button>
-          <button type="button" class="button-soft" id="btn-contact" data-ai-id="contact" data-ai-label="Botón de contacto">
-            Contacto
-          </button>
+          <button type="button" data-demo="tour" data-i18n="home.tour">Give me a tour</button>
+          <button type="button" class="button-soft" id="btn-theme" data-ai-id="theme" data-ai-label="Change theme button"
+                  data-i18n="theme.text" data-i18n-attr="data-ai-label:theme.label">Change theme</button>
+          <button type="button" class="button-soft" id="btn-surprise" data-ai-id="surprise" data-ai-label="Show surprise button"
+                  data-i18n="surprise.text" data-i18n-attr="data-ai-label:surprise.label">Show surprise</button>
+          <button type="button" class="button-soft" id="btn-contact" data-ai-id="contact" data-ai-label="Contact button"
+                  data-i18n="contact.text" data-i18n-attr="data-ai-label:contact.label">Contact</button>
         </div>
-        <p class="hero-hint">Escríbele abajo o tócale un botón.</p>
+        <p class="hero-hint" data-i18n="home.hint">Type to her below or tap a button.</p>
       </section>
 
-      <section class="panel" id="features" data-ai-id="features" data-ai-label="Sección Qué sabe hacer"
-               data-aiko="Todo lo que sé hacer. Cada tarjeta tiene un botón para verlo en vivo.">
-        <h2>Qué sabe hacer</h2>
-        <p class="panel-lead">Toca “Pruébalo” y Aiko lo hace de verdad, aquí mismo.</p>
+      <section class="panel" id="features" data-ai-id="features" data-ai-label="What she can do section"
+               data-aiko="Everything I can do. Each card has a button to see it live."
+               data-i18n-attr="data-ai-label:features.label; data-aiko:features.aiko">
+        <h2 data-i18n="features.title">What she can do</h2>
+        <p class="panel-lead" data-i18n="features.lead">Tap “Try it” and Aiko really does it, right here.</p>
         <div class="cards">
           <article class="card card-bubble">
-            <h3><span aria-hidden="true">💬</span> Platicar en globos</h3>
-            <p>Responde en globos de cómic que se escriben letra por letra y la siguen a donde va.</p>
-            <button type="button" data-demo="bubble" aria-label="Pruébalo: platicar en globos">Pruébalo</button>
+            <h3><span aria-hidden="true">💬</span> <span data-i18n="bubble.title">Chat in bubbles</span></h3>
+            <p data-i18n="bubble.text">She replies in comic bubbles that type themselves letter by letter and follow her wherever she goes.</p>
+            <button type="button" data-demo="bubble" aria-label="Try it: chat in bubbles"
+                    data-i18n="try" data-i18n-attr="aria-label:bubble.try">Try it</button>
           </article>
           <article class="card card-bubble">
-            <h3><span aria-hidden="true">🔊</span> Hablar con voz</h3>
-            <p>Habla en voz alta, mueve la boca y muestra subtítulos. Se apaga con el botón 🔊 de la barra.</p>
-            <button type="button" data-demo="voice" aria-label="Pruébalo: hablar con voz">Pruébalo</button>
+            <h3><span aria-hidden="true">🔊</span> <span data-i18n="voice.title">Talk out loud</span></h3>
+            <p data-i18n="voice.text">She speaks out loud, moves her mouth and shows subtitles. Turn it off with the 🔊 button on the bar.</p>
+            <button type="button" data-demo="voice" aria-label="Try it: talk out loud"
+                    data-i18n="try" data-i18n-attr="aria-label:voice.try">Try it</button>
           </article>
           <article class="card card-bubble">
-            <h3><span aria-hidden="true">👆</span> Hacer click por ti</h3>
-            <p>Camina hasta un botón y lo toca. El click es real: aquí cambia el tema de la página.</p>
-            <button type="button" data-demo="click" aria-label="Pruébalo: hacer click por ti">Pruébalo</button>
+            <h3><span aria-hidden="true">🌐</span> <span data-i18n="language.title">Speaks two languages</span></h3>
+            <p data-i18n="language.text">English and Spanish, and the whole page switches with her. Use the EN / ES button up top or just ask her.</p>
+            <button type="button" data-demo="language" aria-label="Try it: switch language"
+                    data-i18n="try" data-i18n-attr="aria-label:language.try">Try it</button>
           </article>
           <article class="card card-bubble">
-            <h3><span aria-hidden="true">👉</span> Señalar cosas</h3>
-            <p>¿No encuentras algo? Va hasta ahí, lo señala y lo resalta sin tocarlo.</p>
-            <button type="button" data-demo="point" aria-label="Pruébalo: señalar cosas">Pruébalo</button>
+            <h3><span aria-hidden="true">👆</span> <span data-i18n="click.title">Click for you</span></h3>
+            <p data-i18n="click.text">She walks up to a button and taps it. The click is real: here it changes the page's theme.</p>
+            <button type="button" data-demo="click" aria-label="Try it: click for you"
+                    data-i18n="try" data-i18n-attr="aria-label:click.try">Try it</button>
           </article>
           <article class="card card-bubble">
-            <h3><span aria-hidden="true">🧭</span> Llevarte a una sección</h3>
-            <p>Le dices a dónde quieres ir y mueve la página por ti. Aquí te lleva a Habilidades.</p>
-            <button type="button" data-demo="scroll" aria-label="Pruébalo: llevarte a una sección">Pruébalo</button>
+            <h3><span aria-hidden="true">👉</span> <span data-i18n="point.title">Point at things</span></h3>
+            <p data-i18n="point.text">Can't find something? She goes there, points at it and highlights it without touching it.</p>
+            <button type="button" data-demo="point" aria-label="Try it: point at things"
+                    data-i18n="try" data-i18n-attr="aria-label:point.try">Try it</button>
           </article>
           <article class="card card-bubble">
-            <h3><span aria-hidden="true">🗺️</span> Recorrido guiado</h3>
-            <p>Visita cada sección y te la explica. Con Escape lo cortas cuando quieras.</p>
-            <button type="button" data-demo="tour" aria-label="Pruébalo: recorrido guiado">Pruébalo</button>
+            <h3><span aria-hidden="true">🧭</span> <span data-i18n="scroll.title">Take you to a section</span></h3>
+            <p data-i18n="scroll.text">Tell her where you want to go and she scrolls the page for you. Here she takes you to Skills.</p>
+            <button type="button" data-demo="scroll" aria-label="Try it: take you to a section"
+                    data-i18n="try" data-i18n-attr="aria-label:scroll.try">Try it</button>
           </article>
           <article class="card card-bubble">
-            <h3><span aria-hidden="true">🔄</span> Girar 360°</h3>
-            <p>Sube al escenario, crece y da la vuelta completa al ritmo de tu scroll.</p>
-            <button type="button" data-demo="spin" aria-label="Pruébalo: girar 360 grados">Pruébalo</button>
+            <h3><span aria-hidden="true">🗺️</span> <span data-i18n="tour.title">Guided tour</span></h3>
+            <p data-i18n="tour.text">She visits each section and explains it. Press Escape to stop it whenever you want.</p>
+            <button type="button" data-demo="tour" aria-label="Try it: guided tour"
+                    data-i18n="try" data-i18n-attr="aria-label:tour.try">Try it</button>
           </article>
           <article class="card card-bubble">
-            <h3><span aria-hidden="true">✋</span> Moverla y ocultarla</h3>
-            <p>Arrástrala a donde quieras; con doble click regresa a su esquina. Con el “–” se oculta.</p>
-            <button type="button" data-demo="hide" aria-label="Pruébalo: ocultarla y volver a mostrarla">Pruébalo</button>
+            <h3><span aria-hidden="true">🔄</span> <span data-i18n="spin.title">Spin 360°</span></h3>
+            <p data-i18n="spin.text">She steps onto the stage, grows and turns all the way around as you scroll.</p>
+            <button type="button" data-demo="spin" aria-label="Try it: spin 360 degrees"
+                    data-i18n="try" data-i18n-attr="aria-label:spin.try">Try it</button>
+          </article>
+          <article class="card card-bubble">
+            <h3><span aria-hidden="true">✋</span> <span data-i18n="hide.title">Move her and hide her</span></h3>
+            <p data-i18n="hide.text">Drag her wherever you like; double-click sends her back to her corner. The “–” hides her.</p>
+            <button type="button" data-demo="hide" aria-label="Try it: hide her and show her again"
+                    data-i18n="try" data-i18n-attr="aria-label:hide.try">Try it</button>
           </article>
         </div>
       </section>
 
-      <section class="story" id="scroll-story" data-ai-id="story" data-ai-label="Sección de presentación 360"
-               data-aiko-title="Presentación 360°"
-               data-aiko="Aquí giro conmigo misma cuando haces scroll; parezco 3D, pero estoy hecha de frames.">
+      <section class="story" id="scroll-story" data-ai-id="story" data-ai-label="360 showcase section"
+               data-aiko-title="360° showcase"
+               data-aiko="Here I spin around when you scroll; I look 3D, but I'm made of frames."
+               data-i18n-attr="data-ai-label:story.label; data-aiko-title:story.title; data-aiko:story.aiko">
         <div class="story-sticky">
           <div class="story-text">
-            <p class="story-kicker">Scroll para girar</p>
-            <h2 class="story-caption" data-story-caption="0">Hola, soy Aiko</h2>
-            <h2 class="story-caption" data-story-caption="1">Estoy hecha de frames</h2>
-            <h2 class="story-caption" data-story-caption="2">Pero parezco 3D</h2>
+            <p class="story-kicker" data-i18n="story.kicker">Scroll to spin</p>
+            <h2 class="story-caption" data-story-caption="0" data-i18n="story.caption0">Hi, I'm Aiko</h2>
+            <h2 class="story-caption" data-story-caption="1" data-i18n="story.caption1">I'm made of frames</h2>
+            <h2 class="story-caption" data-story-caption="2" data-i18n="story.caption2">But I look 3D</h2>
             <div class="story-progress"><span data-story-bar></span></div>
           </div>
           <div class="story-stage" data-aia-stage></div>
         </div>
       </section>
 
-      <section class="panel" id="playground" data-ai-id="playground" data-ai-label="Sección Pruébala"
-               data-aiko="Frases listas para probarme: toca una, o escríbeme lo que quieras en la barra de abajo.">
-        <h2>Pruébala</h2>
-        <p class="panel-lead">Toca una frase o escribe la tuya en la barra de abajo.</p>
+      <section class="panel" id="playground" data-ai-id="playground" data-ai-label="Try it section"
+               data-aiko="Ready-made phrases to try me out: tap one, or type whatever you want in the bar below."
+               data-i18n-attr="data-ai-label:playground.label; data-aiko:playground.aiko">
+        <h2 data-i18n="playground.title">Try it</h2>
+        <p class="panel-lead" data-i18n="playground.lead">Tap a phrase or type your own in the bar below.</p>
+        <!-- Each chip sends its own text: data-ask uses the same key as the text -->
         <div class="chips">
-          <button type="button" class="chip" data-ask="¿Qué hay aquí?">¿Qué hay aquí?</button>
-          <button type="button" class="chip" data-ask="Cambia el tema">Cambia el tema</button>
-          <button type="button" class="chip" data-ask="Muestra la sorpresa">Muestra la sorpresa</button>
-          <button type="button" class="chip" data-ask="Llévame a habilidades">Llévame a habilidades</button>
-          <button type="button" class="chip" data-ask="¿Quién eres?">¿Quién eres?</button>
-          <button type="button" class="chip" data-ask="Ocúltate">Ocúltate</button>
+          <button type="button" class="chip" data-ask="What's here?"
+                  data-i18n="chip.whatsHere" data-i18n-attr="data-ask:chip.whatsHere">What's here?</button>
+          <button type="button" class="chip" data-ask="Change the theme"
+                  data-i18n="chip.theme" data-i18n-attr="data-ask:chip.theme">Change the theme</button>
+          <button type="button" class="chip" data-ask="Show the surprise"
+                  data-i18n="chip.surprise" data-i18n-attr="data-ask:chip.surprise">Show the surprise</button>
+          <button type="button" class="chip" data-ask="Take me to skills"
+                  data-i18n="chip.skills" data-i18n-attr="data-ask:chip.skills">Take me to skills</button>
+          <button type="button" class="chip" data-ask="Who are you?"
+                  data-i18n="chip.who" data-i18n-attr="data-ask:chip.who">Who are you?</button>
+          <button type="button" class="chip" data-ask="Hide"
+                  data-i18n="chip.hide" data-i18n-attr="data-ask:chip.hide">Hide</button>
+          <button type="button" class="chip" data-ask="Speak Spanish"
+                  data-i18n="chip.language" data-i18n-attr="data-ask:chip.language">Speak Spanish</button>
         </div>
       </section>
 
-      <section class="panel" id="how" data-ai-id="how" data-ai-label="Sección Cómo funciona"
-               data-aiko="Cómo estoy hecha por dentro, y el código para ponerme en otra página.">
-        <h2>Cómo funciona</h2>
+      <section class="panel" id="how" data-ai-id="how" data-ai-label="How it works section"
+               data-aiko="How I'm made on the inside, and the code to put me on another page."
+               data-i18n-attr="data-ai-label:how.label; data-aiko:how.aiko">
+        <h2 data-i18n="how.title">How it works</h2>
         <div class="cards">
           <article class="card">
-            <h3>2D que parece 3D</h3>
-            <p>Es una secuencia de frames en un <code>&lt;canvas&gt;</code>, con inclinación, sombra y escala según la distancia.</p>
+            <h3 data-i18n="how.frames.title">2D that looks 3D</h3>
+            <p data-i18n-html="how.frames.text">It's a sequence of frames in a <code>&lt;canvas&gt;</code>, with tilt, shadow and scale based on distance.</p>
           </article>
           <article class="card">
-            <h3>La clave no sale del servidor</h3>
-            <p>La IA pasa por un backend propio. Tu clave nunca llega al navegador.</p>
+            <h3 data-i18n="how.key.title">The key never leaves the server</h3>
+            <p data-i18n="how.key.text">The AI goes through its own backend. Your key never reaches the browser.</p>
           </article>
           <article class="card">
-            <h3>Acciones validadas</h3>
-            <p>Solo toca lo que marcas con <code>data-ai-id</code>, y el navegador revisa que exista y se pueda usar.</p>
+            <h3 data-i18n="how.actions.title">Validated actions</h3>
+            <p data-i18n-html="how.actions.text">She only touches what you mark with <code>data-ai-id</code>, and the browser checks that it exists and can be used.</p>
           </article>
           <article class="card">
-            <h3>Recorrido sin scraping</h3>
-            <p>Lee los <code>data-aiko</code> de esta misma página. El HTML nunca se envía.</p>
+            <h3 data-i18n="how.tour.title">Tours without scraping</h3>
+            <p data-i18n-html="how.tour.text">She reads the <code>data-aiko</code> attributes on this same page. The HTML is never sent.</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="how.lang.title">Bilingual</h3>
+            <p data-i18n="how.lang.text">English by default, Spanish too: the EN / ES button up top switches the page and Aiko, or just tell her “speak Spanish”.</p>
           </article>
         </div>
-        <h3 class="snippet-title">Ponla en tu página</h3>
+        <h3 class="snippet-title" data-i18n="how.snippetTitle">Put her on your page</h3>
         <!-- tabindex: so the code can be scrolled with the keyboard -->
-        <pre class="snippet" tabindex="0" role="region" aria-label="Código de ejemplo"><code>&lt;link rel="stylesheet" href="css/assistant.css" /&gt;
+        <pre class="snippet" tabindex="0" role="region" aria-label="Code example" data-i18n-attr="aria-label:how.snippetLabel"><code>&lt;link rel="stylesheet" href="css/assistant.css" /&gt;
 
-&lt;button data-ai-id="contact" data-ai-label="Botón de contacto"&gt;Contacto&lt;/button&gt;
+&lt;button data-ai-id="contact" data-ai-label="<span data-i18n="snippet.label">Contact button</span>"&gt;<span data-i18n="snippet.text">Contact</span>&lt;/button&gt;
 &lt;div id="assistant"&gt;&lt;/div&gt;
 
 &lt;script type="module"&gt;
@@ -168,70 +205,75 @@
 &lt;/script&gt;</code></pre>
       </section>
 
-      <section class="panel" id="projects" data-ai-id="projects" data-ai-label="Sección de proyectos"
-               data-aiko="Proyectos del portafolio. El primero soy yo; los otros son de ejemplo.">
-        <h2>Proyectos</h2>
+      <section class="panel" id="projects" data-ai-id="projects" data-ai-label="Projects section"
+               data-aiko="Portfolio projects. The first one is me; the others are examples."
+               data-i18n-attr="data-ai-label:projects.label; data-aiko:projects.aiko">
+        <h2 data-i18n="projects.title">Projects</h2>
         <div class="cards">
           <article class="card">
-            <h3>Aiko, asistente para páginas web</h3>
-            <p>Personaje animado en canvas que conversa, toca botones y explica la página. JavaScript puro y Node.js.</p>
-            <p><a href="https://github.com/RafaelMenchaca/ai-3d-assistant">Ver el código de Aiko</a></p>
+            <h3 data-i18n="projects.aiko.title">Aiko, an assistant for web pages</h3>
+            <p data-i18n="projects.aiko.text">An animated canvas character that chats, taps buttons and explains the page. Plain JavaScript and Node.js.</p>
+            <p><a href="https://github.com/RafaelMenchaca/ai-3d-assistant" data-i18n="projects.aiko.link">See Aiko's code</a></p>
           </article>
           <!-- TODO: replace this card with a real project (name, description and link). -->
           <article class="card">
-            <h3>Proyecto de ejemplo</h3>
-            <p>Aquí va qué problema resuelve, para quién es y con qué está hecho.</p>
+            <h3 data-i18n="projects.sample1.title">Sample project</h3>
+            <p data-i18n="projects.sample1.text">This is where you say what problem it solves, who it's for and what it's made with.</p>
           </article>
           <!-- TODO: replace this card with another real project, or delete it. -->
           <article class="card">
-            <h3>Otro proyecto de ejemplo</h3>
-            <p>Aquí va el resultado que lograste y lo que aprendiste al hacerlo.</p>
+            <h3 data-i18n="projects.sample2.title">Another sample project</h3>
+            <p data-i18n="projects.sample2.text">This is where you say what you achieved and what you learned along the way.</p>
           </article>
         </div>
       </section>
 
-      <section class="panel" id="about" data-ai-id="about" data-ai-label="Sección sobre mí"
-               data-aiko="Aquí va la presentación de quien hizo esta página.">
-        <h2>Sobre mí</h2>
+      <section class="panel" id="about" data-ai-id="about" data-ai-label="About me section"
+               data-aiko="This is where the person who made this page introduces themselves."
+               data-i18n-attr="data-ai-label:about.label; data-aiko:about.aiko">
+        <h2 data-i18n="about.title">About me</h2>
         <!-- TODO: add your photo, for example:
-        <img src="img/foto.webp" alt="Foto de TU NOMBRE" width="160" height="160" />
+        <img src="img/foto.webp" alt="Photo of YOUR NAME" width="160" height="160" />
         -->
-        <!-- TODO: replace this text with your name, what you do and what you are looking for. -->
-        <p>Texto de ejemplo: aquí va una presentación corta, qué tipo de proyectos me gustan y en qué estoy trabajando.</p>
+        <!-- TODO: replace this text with your name, what you do and what you are looking for (in PAGE_STRINGS, both languages). -->
+        <p data-i18n="about.text">Sample text: a short introduction goes here, what kind of projects I like and what I'm working on.</p>
         <!-- TODO: add your real links (LinkedIn, email, CV). -->
       </section>
 
-      <section class="panel" id="skills" data-ai-id="skills" data-ai-label="Sección de habilidades"
-               data-aiko="Las habilidades que se usaron para hacerme: JavaScript, Node.js, canvas, IA y diseño.">
-        <h2>Habilidades</h2>
-        <p class="panel-lead">Lo que se usó para construir a Aiko.</p>
+      <section class="panel" id="skills" data-ai-id="skills" data-ai-label="Skills section"
+               data-aiko="The skills used to make me: JavaScript, Node.js, canvas, AI and design."
+               data-i18n-attr="data-ai-label:skills.label; data-aiko:skills.aiko">
+        <h2 data-i18n="skills.title">Skills</h2>
+        <p class="panel-lead" data-i18n="skills.lead">What was used to build Aiko.</p>
         <!-- TODO: adjust the list with your real skills. -->
         <ul class="tags">
-          <li>JavaScript</li><li>Node.js</li><li>Canvas</li><li>IA</li><li>Diseño</li>
+          <li>JavaScript</li><li>Node.js</li><li>Canvas</li><li data-i18n="skills.ai">AI</li><li data-i18n="skills.design">Design</li>
         </ul>
       </section>
     </main>
 
     <footer class="site-footer">
-      <p>Hecho con HTML, CSS y JS puro.</p>
+      <p data-i18n="footer.made">Made with plain HTML, CSS and JS.</p>
       <p>
-        <a href="https://github.com/RafaelMenchaca/ai-3d-assistant">Código en GitHub</a>
-        <a class="footer-debug" href="?debug">Modo debug</a>
+        <a href="https://github.com/RafaelMenchaca/ai-3d-assistant" data-i18n="footer.github">Code on GitHub</a>
+        <a class="footer-debug" href="?debug" data-i18n="footer.debug">Debug mode</a>
       </p>
     </footer>
 
     <!-- The assistant is mounted here -->
     <div id="assistant"></div>
 
-    <div class="surprise" id="surprise" hidden aria-live="polite">🎉 ¡Sorpresa!</div>
+    <div class="surprise" id="surprise" hidden aria-live="polite" data-i18n="surprise.banner">🎉 Surprise!</div>
 
-    <dialog class="modal" id="contact-modal" aria-labelledby="contact-title" data-ai-id="contact-modal" data-ai-label="Ventana de contacto">
+    <dialog class="modal" id="contact-modal" aria-labelledby="contact-title" data-ai-id="contact-modal" data-ai-label="Contact window"
+            data-i18n-attr="data-ai-label:contact.window">
       <form method="dialog">
-        <h2 id="contact-title">Contacto</h2>
+        <h2 id="contact-title" data-i18n="contact.title">Contact</h2>
         <!-- TODO: put your email here or connect the form; for now it doesn't send anything. -->
-        <p>Ventana de ejemplo: el mensaje todavía no se envía a ningún lado.</p>
-        <label>Tu mensaje <textarea rows="3" placeholder="Escribe algo…"></textarea></label>
-        <button type="submit" data-ai-id="contact-close" data-ai-label="Botón Cerrar contacto">Cerrar</button>
+        <p data-i18n="contact.note">Sample window: the message isn't sent anywhere yet.</p>
+        <label><span data-i18n="contact.message">Your message</span> <textarea rows="3" placeholder="Type something…" data-i18n-attr="placeholder:contact.placeholder"></textarea></label>
+        <button type="submit" data-ai-id="contact-close" data-ai-label="Close contact button"
+                data-i18n="contact.close" data-i18n-attr="data-ai-label:contact.closeLabel">Close</button>
       </form>
     </dialog>
 
