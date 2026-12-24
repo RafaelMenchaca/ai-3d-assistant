@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Asistente · ejemplo mínimo</title>
+    <title>Assistant · minimal example</title>
     <!-- 1. Assistant styles -->
     <link rel="stylesheet" href="../css/assistant.css" />
     <style>
@@ -15,47 +15,57 @@
   </head>
   <body>
     <!-- 2. Mark the sections she can explain (data-aiko) and what she can touch (data-ai-id) -->
-    <section id="intro" data-aiko="Una página sin nada de la demo: solo la asistente y unos botones.">
-      <h1>Ejemplo mínimo</h1>
-      <p>Página sin nada de la demo: solo la asistente y dos botones marcados con <code>data-ai-id</code>.</p>
+    <section id="intro" data-aiko="A page with nothing from the demo: just the assistant and a few buttons.">
+      <h1>Minimal example</h1>
+      <p>A page with nothing from the demo: just the assistant and two buttons marked with <code>data-ai-id</code>.</p>
     </section>
 
-    <section id="botones" data-aiko="Botones que puedo tocar por ti: saludar y cambiar el color de fondo.">
-      <h2>Botones</h2>
-      <button data-ai-id="greet" data-ai-label="Botón Saludar">Saludar</button>
-      <button data-ai-id="color" data-ai-label="Botón Cambiar color de fondo">Cambiar color</button>
+    <section id="buttons" data-aiko="Buttons I can tap for you: say hi and change the background color.">
+      <h2>Buttons</h2>
+      <button data-ai-id="greet" data-ai-label="Say hi button">Say hi</button>
+      <button data-ai-id="color" data-ai-label="Change background color button">Change color</button>
       <p id="out"></p>
     </section>
 
-    <!-- Without data-aiko: it is introduced by its heading ("Aquí está Controles.") -->
+    <!-- Without data-aiko: it is introduced by its heading ("Here's Controls.") -->
     <section>
-      <h2>Controles</h2>
-      <button id="tour">Recorrido</button>
-      <button id="toggle">Ocultar / mostrar</button>
-      <button id="remove">Quitar asistente</button>
+      <h2>Controls</h2>
+      <button id="tour">Tour</button>
+      <button id="toggle">Hide / show</button>
+      <button id="lang">Español / English</button>
+      <button id="remove">Remove assistant</button>
     </section>
 
     <!-- 3. Container -->
     <div id="assistant"></div>
 
     <script type="module">
-      // 4. Crear la asistente
+      // 4. Create the assistant
       import { createAssistant } from "../js/assistant/index.js";
 
       const assistant = createAssistant({
         container: document.querySelector("#assistant"),
         manifestUrl: "../avatar/manifest.json",
         apiBase: "http://localhost:3000/api",
-        greeting: "¡Hola! Pregúntame qué hay aquí, o pídeme que salude o que cambie el color.",
+        // One greeting per language (the rest of her texts come from js/assistant/i18n.js).
+        strings: {
+          en: { greeting: "Hi! Ask me what's here, or ask me to say hi or change the color." },
+          es: { greeting: "¡Hola! Pregúntame qué hay aquí, o pídeme que salude o que cambie el color." },
+        },
       });
 
       document.querySelector("[data-ai-id=greet]").onclick = () =>
-        (document.querySelector("#out").textContent = "👋 ¡Hola desde la página!");
+        (document.querySelector("#out").textContent = "👋 Hi from the page!");
       document.querySelector("[data-ai-id=color]").onclick = () =>
         (document.body.style.background = `hsl(${Math.random() * 360} 80% 92%)`);
-      // Recorrido sin IA: lee las secciones y no llama a /api/chat.
+      // Tour without AI: reads the sections and doesn't call /api/chat.
       document.querySelector("#tour").onclick = () => assistant.tour();
       document.querySelector("#toggle").onclick = () => assistant.toggle();
+      // Language: English by default; the choice is remembered (localStorage "aia-lang").
+      // You can also just ask her: "speak Spanish" / "háblame en inglés".
+      // This page's own text stays in English; see the README to translate it too.
+      document.querySelector("#lang").onclick = () =>
+        assistant.setLanguage(assistant.lang === "en" ? "es" : "en", { announce: true });
       document.querySelector("#remove").onclick = () => assistant.destroy();
     </script>
   </body>

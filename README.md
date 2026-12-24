@@ -2,12 +2,13 @@
 
 # AI 3D Assistant
 
-An AI assistant that lives on a web page. She is a 2D anime-style character who **looks 3D**: she is made of image sequences drawn on a `<canvas>`, tilts with the mouse, turns with the scroll like Apple's product pages and, if you ask "cambia el tema" (change the theme), walks to the button, points at it, taps it and the button really gets clicked.
+An AI assistant that lives on a web page. She is a 2D anime-style character who **looks 3D**: she is made of image sequences drawn on a `<canvas>`, tilts with the mouse, turns with the scroll like Apple's product pages and, if you ask her to "change the theme", walks to the button, points at it, taps it and the button really gets clicked.
 
 - 💬 Chats using AI (OpenAI by default, swappable).
 - 🗯️ Replies in comic/manga bubbles, or 🔊 out loud with lip-sync and subtitles.
 - 🎤 You can talk to her through the microphone.
 - 👆 Taps buttons, points at things and takes you to sections of the page.
+- 🌐 Speaks English (default) and Spanish, and switches when you ask her.
 - 🔁 Reusable: a single call to `createAssistant()` and `data-ai-*` attributes in your HTML.
 
 Personal portfolio project. Full specification, by phases, in [docs/SPEC.md](docs/SPEC.md).
@@ -42,7 +43,7 @@ cp backend/.env.example backend/.env         # Git Bash, macOS or Linux
 npm run dev                                  # backend :3000 and frontend :5173
 ```
 
-Open **http://localhost:5173**. The header should say "API: conectada" (API: connected).
+Open **http://localhost:5173**. The header should say "API: connected (openai)" (or `mock`).
 
 | Command | What it does |
 | --- | --- |
@@ -63,13 +64,13 @@ The AI key lives **only** in `backend/.env`; it never reaches the browser, and t
 | `AI_PROVIDER` | `openai` for real AI; `mock` for test replies with no key and no cost. | `openai` |
 | `CHAT_MODEL` | Chat model (Responses API, with function calling). | `gpt-6-luna` |
 | `CHAT_REASONING` | `none` (fastest), `low`, `medium`. | `none` |
-| `CHAT_MAX_TOKENS` | Token limit per reply. | `300` |
+| `CHAT_MAX_TOKENS` | Token limit per reply. If the page has sections, at least `700` is used (tour steps take more). | `300` |
 | `TTS_MODEL` | Voice. `none` = always use the free browser voice. | `gpt-4o-mini-tts` |
 | `TTS_VOICE` | OpenAI voice: `marin`, `cedar`, `coral`, `nova`, `shimmer`… | `marin` |
-| `TTS_INSTRUCTIONS` | Voice style (optional). | cheerful anime voice |
+| `TTS_INSTRUCTIONS` | Voice style (optional). Empty: a cheerful anime style in the request's language (English or Spanish). If set, it replaces that style in both languages. | (empty) |
 | `STT_MODEL` | Microphone (speech to text). | `gpt-transcribe` |
 | `RATE_LIMIT_PER_MINUTE` | Chat messages per minute per IP (voice and microphone get twice as many). | `20` |
-| `PORT` | Backend port. | `3000` |
+| `PORT` | Backend port. If you change it, also change the `3000` in `frontend/js/config.js`. | `3000` |
 | `CORS_ORIGINS` | Extra allowed domains (for when you deploy). | (empty) |
 
 **After editing `.env`, restart `npm run dev`**: `--watch` mode reloads the code, not the `.env`.
@@ -78,25 +79,27 @@ The AI key lives **only** in `backend/.env`; it never reaches the browser, and t
 
 ## 3. Use the demo page
 
-The demo (`frontend/index.html`) is a portfolio landing page that introduces Aiko. Sections: Inicio (Home), Qué sabe hacer (What she can do), 360°, Pruébala (Try her), Cómo funciona (How it works), Proyectos (Projects), Sobre mí (About me) and Habilidades (Skills). The sample texts you should replace with your own are marked with `TODO` in the HTML.
+The demo (`frontend/index.html`) is a portfolio landing page that introduces Aiko, in **English with Spanish as a second language**. Sections: Home, What she can do, 360°, Try it, How it works, Projects, About me and Skills. The sample texts you should replace with your own are marked with `TODO` in the HTML (and live in `frontend/js/demo/page-strings.js`, in both languages).
 
-- **"Dame un tour" (Give me a tour):** goes through the sections and explains them, without AI.
-- **"Pruébalo" (Try it):** each card in "Qué sabe hacer" shows that feature live. They run one at a time: while Aiko is busy, other clicks are ignored.
-- **Suggested phrases:** in "Pruébala", each one is sent as if you had typed it.
-- **Without a server:** if there is no backend, Aiko replies with scripted phrases (`frontend/js/demo/local-brain.js`), speaks with the browser voice and the header says "Modo demo" (Demo mode). To try it locally: http://localhost:5173/?offline (the microphone doesn't appear there either).
+- **"Give me a tour":** goes through the sections and explains them, without AI.
+- **"Try it":** each card in "What she can do" shows that feature live. They run one at a time: while Aiko is busy, other clicks are ignored.
+- **Suggested phrases:** in the "Try it" section, each one is sent as if you had typed it. They follow the page language; "Speak Spanish" / "Háblame en inglés" switches it.
+- **EN / ES button** (header): switches the page and Aiko together, and she announces it. Aiko can tap it too ("click the language button"). If the language changes by chat or by the AI, the page follows her. The choice is remembered (`localStorage` `"aia-lang"`).
+- **`?lang=en` or `?lang=es`** in the URL: wins over the saved choice (and is saved). While it is in the URL, it is updated when you switch, so a reload keeps the new language.
+- **Without a server:** if there is no backend, Aiko replies with scripted phrases (`frontend/js/demo/local-brain.js`, it understands English and Spanish), speaks with the browser voice and the header says "Demo mode". To try it locally: http://localhost:5173/?offline (the microphone doesn't appear there either).
 
 What you can do with her:
 
-- **Chat:** type at the bottom. The assistant thinks (cloud with dots), replies in a bubble with a typewriter effect and goes back to idle. Surprises come out in a shout bubble.
-- **Voice:** the 🔇/🔊 button turns the voice on (off by default, remembered). With voice on, she speaks, moves her mouth with the volume and shows subtitles. If the OpenAI voice fails, she uses the browser's; if there is none either, she goes back to bubbles.
+- **Chat:** type at the bottom. The assistant thinks (cloud with dots), replies in a bubble with a typewriter effect and goes back to idle. Replies with the `surprised` emotion and short exclamations ("Done!", "¡Listo!") come out in a shout bubble.
+- **Voice:** the 🔇/🔊 button turns the voice on (off by default, remembered). With voice on, she speaks, moves her mouth and shows subtitles: with the server voice her mouth follows the volume; with the browser voice it moves word by word. If the OpenAI voice fails, she uses the browser's; if there is none either, she goes back to bubbles.
 - **Microphone:** click 🎤 to talk, click again to send.
-- **Actions:** "cambia el tema" (change the theme), "muestra la sorpresa" (show the surprise), "abre contacto" (open contact), "señala el botón de sorpresa" (point at the surprise button), "llévame a proyectos" (take me to projects). If you ask for something that doesn't exist, she tells you and does nothing.
+- **Actions:** "change the theme", "show the surprise", "open contact", "point at the surprise button", "take me to projects". If you ask for something that doesn't exist, she tells you and does nothing.
 - **360° turn:** scroll down to the 360° section; the assistant goes to the stage, grows and turns with the scroll.
-- **Debugging:** http://localhost:5173/?debug shows a panel to play each animation, turn her, move her or make her tap any point. `assistant` is available in the console (`assistant.say("Hola", { emotion: "happy" })`).
+- **Debugging:** http://localhost:5173/?debug shows a panel to play each animation, turn her, move her or make her tap any point. `assistant` is available in the console (`assistant.say("Hi", { emotion: "happy" })`).
 
 ## 4. Change the personality
 
-Edit **`backend/src/persona.js`**: name (`Aiko`), tone, language and reply length. Keep replies short (2 or 3 sentences) because they appear in bubbles. Restart the backend if it doesn't reload on its own.
+Edit **`backend/src/persona.js`**: name (`Aiko`), tone and reply length. The reply language comes from each request (`lang`, see [Languages](#languages)). Keep replies short (2 or 3 sentences) because they appear in bubbles. Restart the backend if it doesn't reload on its own.
 
 Emotions the AI can return: `neutral`, `happy` (celebrates when done), `thinking`, `surprised` (shout bubble).
 
@@ -140,14 +143,16 @@ Copy these folders to your project:
 | `frontend/avatar/` | `manifest.json` and your frames. |
 | `backend/` | The API (proxy to the AI). Run it with `npm install` and `npm run dev` inside that folder. |
 
+The bubble fonts (Bangers and Comic Neue) are loaded from Google Fonts; if they can't load, similar system fonts are used.
+
 In your HTML:
 
 ```html
 <link rel="stylesheet" href="css/assistant.css" />
 
 <!-- Mark what the assistant can tap -->
-<button data-ai-id="contact" data-ai-label="Botón de contacto">Contacto</button>
-<section id="projects" data-ai-id="projects" data-ai-label="Sección de proyectos">…</section>
+<button data-ai-id="contact" data-ai-label="Contact button">Contact</button>
+<section id="projects" data-ai-id="projects" data-ai-label="Projects section">…</section>
 
 <div id="assistant"></div>
 
@@ -175,31 +180,36 @@ There is a complete, minimal example in [frontend/examples/minimal.html](fronten
 | `height` | number | 40% of the height, max. 340 | Avatar height in px. |
 | `chat` | boolean | `true` | Shows the chat bar. |
 | `audioDefault` | boolean | `false` | Voice on the first time. |
-| `greet` / `greeting` | boolean / string | `true` / "¡Hola! …" | Greeting on load. |
+| `greet` / `greeting` | boolean / string | `true` / per language ("Hi! Type below and let's chat.") | Greeting on load. `greeting` replaces it in every language; for one greeting per language use `strings`. |
+| `lang` | `"en"` / `"es"` | saved choice, otherwise `"en"` | Starting language (see [Languages](#languages)). |
+| `strings` | object | — | Overrides her texts per language: `{ en: { … }, es: { … } }` (keys from `js/assistant/i18n.js`). |
+| `onLanguageChange` | function | — | Receives `"en"`/`"es"` after every language switch, whatever started it. |
 | `scrollSection` | element | — | Tall section where she turns with the scroll (needs a `[data-aia-stage]` child inside a `position: sticky` container). |
 | `onScrollProgress` | function | — | Receives the turn's 0..1 progress. |
+| `onScrollActive` | function | — | Receives `true` when she steps onto the scroll stage and `false` when she leaves it. |
 | `draggable` | boolean | `true` | Can be dragged (see below). |
-| `hideable` | boolean | `true` | Can be hidden with the "–" button or with "ocúltate" (hide yourself) (see below). |
+| `hideable` | boolean | `true` | Can be hidden with the "–" button or by telling her "hide" (see below). |
 | `launcher` | boolean / element | `true` | Bubble to show her again. `false`: no bubble; an element: your own button. |
 | `onHiddenChange` | function | — | Receives `true`/`false` when she finishes hiding or showing. |
 | `debug` | boolean | `false` | Debug panel. |
 
 ### Reply without a server (`localReply`)
 
-`localReply(text, { pageElements, pageSections })` returns the same as `/api/chat`, `{ text, emotion, actions }`, or a promise. The actions are validated in the browser just like the AI's.
+`localReply(text, { pageElements, pageSections, lang })` returns the same as `/api/chat`, `{ text, emotion, actions }`, or a promise. `lang` is the current language, the one to reply in. The actions are validated in the browser just like the AI's.
 
 ```js
 createAssistant({
   ...,
   apiBase: null,
-  localReply: (text) =>
-    /contacto/i.test(text)
-      ? { text: "¡Claro, lo abro!", emotion: "happy", actions: [{ name: "click_element", args: { id: "contact" } }] }
-      : { text: "Pregúntame por el contacto.", emotion: "neutral", actions: [] },
+  localReply: (text, { lang }) =>
+    /contact/i.test(text)
+      ? { text: lang === "es" ? "¡Claro, lo abro!" : "Sure, I'll open it!", emotion: "happy",
+          actions: [{ name: "click_element", args: { id: "contact" } }] }
+      : { text: lang === "es" ? "Pregúntame por el contacto." : "Ask me about the contact form.", emotion: "neutral", actions: [] },
 });
 ```
 
-If there is an `apiBase`, it is only used when the connection fails; errors returned by the server (invalid key, message limit…) are shown as usual. There is a complete example in [frontend/js/demo/local-brain.js](frontend/js/demo/local-brain.js).
+If there is an `apiBase`, it is only used when the connection fails (no response at all). Any HTTP response is shown as an error in the bubble: the server's own (invalid key, message limit…) and also a 502/503 page from the hosting. There is a complete example in [frontend/js/demo/local-brain.js](frontend/js/demo/local-brain.js).
 
 ### Move the assistant
 
@@ -213,8 +223,8 @@ If there is an `apiBase`, it is only used when the connection fails; errors retu
 ### Hide the assistant
 
 - **"–" button:** appears at the top right of her body on hover (or with Tab); on touch screens it is always visible, but fainter.
-- **By chat or voice:** "ocúltate", "escóndete", "vete un rato", "desaparece" or "minimízate" (different ways to say "hide" or "go away for a while"). It is handled in the browser: it doesn't call the AI.
-- She says goodbye, fades out and leaves a **bubble** with her little face in the bottom right corner. Tap it and she comes back to her last home and says "¡Ya volví!" (I'm back!).
+- **By chat or voice:** "hide", "go away", "disappear" or "minimize" (at the start of a short message, so "how do you hide a button?" doesn't count), or in Spanish "ocúltate", "escóndete", "vete un rato", "desaparece" or "minimízate". It is handled in the browser: it doesn't call the AI.
+- She says goodbye, fades out and leaves a **bubble** with her little face in the bottom right corner. Tap it and she comes back to her last home and says "I'm back!".
 - While hidden she draws nothing, silences the voice and turns off the microphone; the chat bar is hidden too.
 - It is remembered on reload (`localStorage` `"aia-hidden"`).
 - **Your own button:** pass it in `launcher`; it gets `hidden` while she is visible.
@@ -229,21 +239,21 @@ If there is an `apiBase`, it is only used when the connection fails; errors retu
 
 ### Explain the page (tour)
 
-Ask her "¿qué hay aquí?" (what's here?), "explícame la página" (explain the page to me) or "dame un tour" (give me a tour). She goes through the sections from top to bottom: she scrolls, walks to each one, points at it, highlights it and describes it in a bubble (or with voice if audio is on). At the end she goes back home.
+Ask her "what's here?", "explain this page" or "give me a tour". She goes through the sections from top to bottom: she scrolls, walks to each one, points at it, highlights it and describes it in a bubble (or with voice if audio is on). At the end she goes back home.
 
 Mark the sections with `data-aiko` (the description she will use):
 
 ```html
-<section id="about" data-aiko="Quién soy y qué me gusta hacer.">
-  <h2>Sobre mí</h2>
+<section id="about" data-aiko="Who I am and what I like to do.">
+  <h2>About me</h2>
 </section>
-<div data-aiko="Precios y planes" data-aiko-title="Planes">…</div>
+<div data-aiko="Prices and plans" data-aiko-title="Plans">…</div>
 <section data-aiko-skip>…this one is left out of the tour…</section>
 ```
 
 - **Title:** `data-aiko-title`, otherwise the first `h1`–`h3` inside, otherwise `aria-label`, otherwise the `id`.
-- **Fallback:** `<section>`s without `data-aiko` also count if they have a title ("Aquí está {título}.", meaning "Here is {title}.").
-- Hidden sections, those with `data-aiko-skip` and those inside another marked section don't count. Maximum 10.
+- **Fallback:** `<section>`s without `data-aiko` also count if they have a title ("Here's {title}." / "Aquí está {title}.").
+- Hidden sections, those with `data-aiko-skip` and those inside another marked section don't count. She detects up to 10 sections and visits at most 8.
 - **Cancel:** Escape, hiding her with the "–" (she finishes the current step and goes back) or `assistant.stopTour()`.
 - **It isn't scraping:** she only reads this page's own DOM and sends the AI a short list (id, title, description, position). She never sends the HTML.
 - **Without AI (zero tokens):** `assistant.tour()` uses the descriptions as they are, without calling `/api/chat`.
@@ -252,12 +262,17 @@ Mark the sections with `data-aiko` (the description she will use):
 
 ```js
 await assistant.ready;                              // avatar loaded
-assistant.say("Hola", { emotion: "happy" });        // say something (bubble or voice)
-await assistant.ask("¿qué puedes hacer?");          // ask the AI
+assistant.say("Hi", { emotion: "happy" });          // say something (bubble or voice)
+await assistant.ask("what can you do?");            // ask the AI
 assistant.runActions([{ name: "click_element", args: { id: "contact" } }]);
 assistant.play("wave");                             // play an animation
 assistant.setAudio(true);                           // turn the voice on and update the 🔇/🔊 button
 assistant.busy;                                     // true if replying, performing actions or giving a tour
+assistant.lang;                                     // current language: "en" or "es"
+await assistant.setLanguage("es", { announce: true }); // switch language (see Languages)
+assistant.history;                                  // copy of the chat history [{ role, content }]
+await assistant.moveTo(300, 600);                   // walk to x, y (feet); her home doesn't change
+await assistant.goHome();                           // walk back home
 assistant.setHome(200, 500);                        // new "home" (feet at x, y in the window)
 assistant.resetHome();                              // forget the home and go back to the corner
 await assistant.hide();                             // hide her (resolves when the animation ends)
@@ -279,24 +294,92 @@ For the scroll turn section:
 </section>
 ```
 
+### Languages
+
+The assistant speaks **English** (`"en"`, the default) and **Spanish** (`"es"`). Her own texts (greeting, chat bar, buttons, errors) are in `frontend/js/assistant/i18n.js`; the server replies in the language each request asks for.
+
+**Starting language:** the `lang` option → the last one chosen (`localStorage` `"aia-lang"`) → `"en"`.
+
+```js
+const assistant = createAssistant({
+  ...,
+  lang: "es",                                        // optional
+  strings: {                                         // optional: override any text, per language
+    en: { greeting: "Welcome to my portfolio!" },
+    es: { greeting: "¡Bienvenido a mi portafolio!" },
+  },
+  onLanguageChange: (lang) => translateMyPage(lang), // optional: your page follows her
+});
+
+assistant.lang;                                      // "en"
+await assistant.setLanguage("es", { announce: true }); // she says "¡Va! Ahora te hablo en español."
+```
+
+- `setLanguage(lang, { announce })` changes the chat bar, her button labels, the voice and the microphone, and what is sent to the server, and saves the choice. It resolves to `true` if the language changed. With `announce: true` she says so, but only if she is free (not replying, not performing actions, not hidden).
+- It doesn't translate your page: use `onLanguageChange` for that. It is called after every switch: from your code, from chat or from the AI.
+
+**Asking Aiko:**
+
+- **Quick command (in the browser, no AI, also works without a server):** "speak Spanish", "switch to English", "háblame en inglés", "en español porfa" or just "Spanish". The language has to close the message, so "how do you say hello in Spanish?" doesn't count. If she already speaks it, she says so.
+- **With AI:** the server gives the model a `set_language` tool. If you ask in other words ("I'd rather read this in Spanish"), the model calls it, the reply already comes in the new language, and the browser switches before showing it.
+
+**Translate your own page:** the library doesn't touch your HTML. The demo does it with a small pattern you can copy ([frontend/js/demo/page-strings.js](frontend/js/demo/page-strings.js)):
+
+```html
+<h2 data-i18n="skills.title">Skills</h2>
+<p data-i18n-html="how.text">Marked with <code>data-ai-id</code>.</p>
+<section data-ai-id="about" data-aiko="Who made this page."
+         data-i18n-attr="data-ai-label:about.label; data-aiko:about.aiko">…</section>
+```
+
+```js
+import { applyPageLanguage } from "./js/demo/page-strings.js"; // PAGE_STRINGS = { en: {…}, es: {…} }
+
+applyPageLanguage(lang); // before createAssistant, so her first scan reads the right texts
+createAssistant({ ..., lang, onLanguageChange: applyPageLanguage });
+```
+
+- `data-i18n` replaces the text, `data-i18n-html` the inner HTML (only your own strings, never user text) and `data-i18n-attr` the listed attributes. A missing key keeps the HTML text and warns in the console.
+- **Translate what Aiko reads too:** `data-aiko` is what she says on the tour without AI, `data-ai-label` is how the AI (and the local brain) recognizes each element and how she names it, and in the demo `data-ask` is the phrase a suggestion chip sends. Left in one language, the tour and her replies come out mixed.
+- Write the HTML in your default language: it reads fine without JavaScript and for search engines.
+
+**Add a third language** (for example `"fr"`):
+
+1. `frontend/js/assistant/i18n.js`: add it to `LANGUAGES` and a `fr` block to `STRINGS` with the same keys.
+2. `frontend/js/assistant/voice.js`: its female voices in `FEMALE_VOICES`, its preferred region and the `utterance.lang` of the browser voice.
+3. `frontend/js/assistant/index.js`: the words of the quick command (`LANG_WORDS`, `LANG_NAME`) and its rule in `SHOUT` (the shout bubble needs one per language).
+4. `backend/src/i18n.js`: `LANGUAGES`, `LANGUAGE_NAMES` and a `fr` block in `MESSAGES`. The `set_language` tool takes its list from `LANGUAGES`.
+5. `backend/src/persona.js`: `LANGUAGE_RULE`, `EXAMPLE_TOOL`, `EXAMPLE_TOUR` and the line "You can speak English and Spanish".
+6. `backend/src/providers/openai.js` (`VOICE_STYLE`) and `mock.js` (`REPLIES`, `TEXTS`).
+7. Your page: its dictionary, and in the demo also `local-brain.js` and the EN / ES button.
+
 ## 7. Switch AI provider
 
 The frontend doesn't know which AI is used: it only talks to `/api/chat`, `/api/tts` and `/api/stt`, and the reply is always `{ text, emotion, actions }`.
 
-The body of `/api/chat` is `{ messages, pageElements, pageSections }`: `pageSections` is the short list of sections (`id`, `title`, `description`, `top` in %, `visible`). When the AI calls `tour_page`, the server responds with `{ name: "tour_section", args: { id, text } }` actions (maximum 8), which the browser runs one by one.
+| Route | Body | Reply |
+| --- | --- | --- |
+| `POST /api/chat` | `{ messages, pageElements, pageSections, lang }` | `{ text, emotion, actions }` |
+| `POST /api/tts` | `{ text, lang }` | `audio/mpeg` |
+| `POST /api/stt?lang=en` | the recorded audio itself (`audio/webm`, `audio/ogg`, `audio/mp4`…), not multipart | `{ text }` |
+| `GET /api/health` | — | `{ ok, provider, hasKey }` |
+
+`lang` (`"en"` or `"es"`; anything else is treated as `"en"`) decides the reply language, the voice style, the transcription language and the language of the error messages. `pageSections` is the short list of sections (`id`, `title`, `description`, `top` in %, `visible`). When the AI calls `tour_page`, the server responds with `{ name: "tour_section", args: { id, text } }` actions (maximum 8), which the browser runs one by one. When it calls `set_language`, the action `{ name: "set_language", args: { lang } }` goes first.
 
 To add another provider (Anthropic, Gemini, a local model…):
 
 1. Create `backend/src/providers/<name>.js` with three functions:
 
    ```js
-   // Returns { text, emotion, calls: [{ name, args }] }
-   export async function chat({ system, messages, tools, elements }) { … }
+   // Returns { text, emotion, calls: [{ name, args }] }; reply in `lang`
+   export async function chat({ system, messages, tools, elements, sections, lang }) { … }
    // Returns { audio: Buffer, contentType }
-   export async function speak({ text }) { … }
+   export async function speak({ text, lang }) { … }
    // Returns { text }
-   export async function transcribe({ audio, contentType }) { … }
+   export async function transcribe({ audio, contentType, lang }) { … }
    ```
+
+   `system` already includes the language rules and the page's elements and sections; `elements` and `sections` arrive cleaned, in case your provider needs them.
 
    If your provider has no voice or microphone, throw an error with `code: "not_implemented"`: the browser uses its own voice or explains it to you in a bubble.
 2. Register it in `backend/src/providers/index.js`.
@@ -313,7 +396,9 @@ ai-3d-assistant/
   scripts/check-frames.js    checks the avatar frames
   docs/SPEC.md               specification by phases
   backend/                   Node.js + Express API
-    src/index.js             CORS, /api routes, rate limit and friendly errors
+    src/index.js             CORS, /api routes and friendly errors
+    src/rateLimit.js         in-memory rate limit per IP
+    src/i18n.js              API languages and messages (en, es)
     src/routes/chat.js       POST /api/chat
     src/routes/voice.js      POST /api/tts and POST /api/stt
     src/persona.js           personality (system prompt)
@@ -330,8 +415,10 @@ ai-3d-assistant/
     js/main.js               starts the assistant and the landing's buttons
     js/config.js             decides the API URL (or null: no server)
     js/demo/local-brain.js   replies without a server or AI
+    js/demo/page-strings.js  the landing's texts in English and Spanish
     js/assistant/
       index.js               createAssistant (public API)
+      i18n.js                her texts in English and Spanish
       avatar.js              frame player and state machine
       frames.js              loads the manifest and the frames
       placeholder.js         character drawn while there are no frames
@@ -357,11 +444,12 @@ Performance: the canvas is only redrawn when the frame changes; real frames are 
 
 | Symptom | Solution |
 | --- | --- |
-| "Modo demo (servidor apagado)" (Demo mode, server off) or `ERR_CONNECTION_REFUSED` | The backend isn't running; Aiko replies with scripted phrases. Check the `npm run dev` terminal. |
-| `Cannot find package 'openai'` or "Missing dependencies" | Run `npm install` in the root (after every `git pull` that adds packages). |
+| "Demo mode (server off)" or `ERR_CONNECTION_REFUSED` | The backend isn't running; Aiko replies with scripted phrases. Check the `npm run dev` terminal. |
+| `Cannot find package 'openai'` or "Missing backend dependencies" | Run `npm install` in the root (after every `git pull` that adds packages). |
 | `EADDRINUSE` on 3000 or 5173 | You already have another `npm run dev` open. Close it or use that window. |
-| "Todavía no tengo mi clave de IA" (I don't have my AI key yet) | Set `OPENAI_API_KEY` in `backend/.env` and restart. |
-| "Mi clave de IA no funciona" (My AI key doesn't work) | The key is invalid or was revoked. |
+| "I don't have my AI key yet. Put it in backend/.env (OPENAI_API_KEY) and restart the backend." | Set `OPENAI_API_KEY` in `backend/.env` and restart. (Setup messages are always in English.) |
+| "My AI key doesn't work. Check OPENAI_API_KEY in backend/.env." | The key is invalid or was revoked. |
+| She speaks the wrong language | Use the EN / ES button or tell her "speak English". The choice is saved in `localStorage` `"aia-lang"`; on the demo, `?lang=` in the URL wins. |
 | The voice sounds robotic | You are using the browser voice: check `TTS_MODEL` and your key. |
 | The microphone doesn't work | Allow it from the padlock in the address bar. It works on `localhost` or HTTPS. |
 | The assistant doesn't appear | She is hidden: tap the bubble in the corner, or delete `aia-hidden` from `localStorage`. |
@@ -374,7 +462,7 @@ Performance: the canvas is only redrawn when the frame changes; real frames are 
 
 What changes when you publish it without a backend:
 
-- `apiBase` is `null` and the header says "Modo demo (sin servidor)" (Demo mode, no server).
+- `apiBase` is `null` and the header says "Demo mode (no server)".
 - The local brain (`js/demo/local-brain.js`) replies, without real AI.
 - It uses the browser voice and doesn't show the microphone.
 
