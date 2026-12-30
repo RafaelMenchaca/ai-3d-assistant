@@ -65,9 +65,9 @@ La clave de IA vive **solo** en `backend/.env`; nunca llega al navegador y ese a
 | `CHAT_MODEL` | Modelo de chat (Responses API, con function calling). | `gpt-6-luna` |
 | `CHAT_REASONING` | `none` (más rápido), `low`, `medium`. | `none` |
 | `CHAT_MAX_TOKENS` | Tope de tokens por respuesta. Si la página tiene secciones se usan por lo menos `700` (los pasos del recorrido ocupan más). | `300` |
-| `TTS_MODEL` | Voz. `none` = usar siempre la voz gratis del navegador. | `gpt-4o-mini-tts` |
-| `TTS_VOICE` | Voz de OpenAI: `marin`, `cedar`, `coral`, `nova`, `shimmer`… | `marin` |
-| `TTS_INSTRUCTIONS` | Estilo de la voz (opcional). Vacía: estilo alegre de anime en el idioma de la petición (inglés o español). Si tiene valor, reemplaza ese estilo en los dos idiomas. | (vacía) |
+| `TTS_MODEL` | Modelo de voz (Realtime API). `none` = usar siempre la voz gratis del navegador. | `gpt-realtime-2.1-mini` |
+| `TTS_VOICE` | Voz de OpenAI: `marin`, `cedar`, `alloy`, `ash`, `ballad`, `coral`, `echo`, `sage`, `shimmer`, `verse`. | `marin` |
+| `TTS_INSTRUCTIONS` | Estilo de la voz (opcional). Vacía: estilo alegre de anime en el idioma de la petición (inglés o español). Si tiene valor, reemplaza ese estilo en los dos idiomas; la regla de leer el texto palabra por palabra siempre se queda. | (vacía) |
 | `STT_MODEL` | Micrófono (voz a texto). | `gpt-transcribe` |
 | `RATE_LIMIT_PER_MINUTE` | Mensajes de chat por minuto por IP (la voz y el micrófono tienen el doble). | `20` |
 | `PORT` | Puerto del backend. Si lo cambias, cambia también el `3000` de `frontend/js/config.js`. | `3000` |
@@ -75,7 +75,7 @@ La clave de IA vive **solo** en `backend/.env`; nunca llega al navegador y ese a
 
 **Después de editar `.env`, reinicia `npm run dev`**: el modo `--watch` recarga el código, no el `.env`.
 
-> ⚠️ OpenAI apaga `gpt-4o-mini-tts` el **6 de enero de 2027**. Cuando pase, la asistente usa sola la voz del navegador; para recuperar la voz de OpenAI habrá que migrar `speak()` a la Realtime API (ver [sección 7](#7-cambiar-de-proveedor-de-ia)).
+> ℹ️ La voz usa la **Realtime API** (WebSocket): OpenAI apaga los modelos de voz anteriores (`/v1/audio/speech`) el **6 de enero de 2027**. Si un `.env` viejo todavía tiene uno de ellos en `TTS_MODEL`, o en `TTS_VOICE` una voz que la Realtime API no tiene, el backend usa `gpt-realtime-2.1-mini` y `marin` y avisa una vez en la consola. Cada frase abre su propia conexión, que se cierra al tener el audio (o a los 20 segundos), y regresa como WAV.
 
 ## 3. Usar la página demo
 
@@ -360,7 +360,7 @@ El frontend no sabe qué IA se usa: solo habla con `/api/chat`, `/api/tts` y `/a
 | Ruta | Cuerpo | Respuesta |
 | --- | --- | --- |
 | `POST /api/chat` | `{ messages, pageElements, pageSections, lang }` | `{ text, emotion, actions }` |
-| `POST /api/tts` | `{ text, lang }` | `audio/mpeg` |
+| `POST /api/tts` | `{ text, lang }` | `audio/wav` |
 | `POST /api/stt?lang=es` | el audio grabado tal cual (`audio/webm`, `audio/ogg`, `audio/mp4`…), no multipart | `{ text }` |
 | `GET /api/health` | — | `{ ok, provider, hasKey }` |
 
@@ -373,7 +373,7 @@ Para agregar otro proveedor (Anthropic, Gemini, un modelo local…):
    ```js
    // Devuelve { text, emotion, calls: [{ name, args }] }; responde en `lang`
    export async function chat({ system, messages, tools, elements, sections, lang }) { … }
-   // Devuelve { audio: Buffer, contentType }
+   // Devuelve { audio: Buffer, contentType } (cualquier tipo que el navegador reproduzca; el de OpenAI es audio/wav)
    export async function speak({ text, lang }) { … }
    // Devuelve { text }
    export async function transcribe({ audio, contentType, lang }) { … }
@@ -385,7 +385,7 @@ Para agregar otro proveedor (Anthropic, Gemini, un modelo local…):
 2. Regístralo en `backend/src/providers/index.js`.
 3. Pon `AI_PROVIDER=<nombre>` en `backend/.env`.
 
-`backend/src/providers/mock.js` es un ejemplo sencillo de proveedor (respuestas fijas y acciones por palabras clave). Las herramientas que la IA puede pedir están en `backend/src/tools.js`.
+`backend/src/providers/mock.js` es un ejemplo sencillo de proveedor (respuestas fijas y acciones por palabras clave). Las herramientas que la IA puede pedir están en `backend/src/tools.js`. En el proveedor de OpenAI, `speak()` delega en `openai-realtime-tts.js`: abre una sesión Realtime, le indica al modelo que lea el texto palabra por palabra (va como datos JSON, así una pregunta se lee y no se contesta), junta el audio PCM a 24 kHz y le pone un encabezado WAV.
 
 ## 8. Estructura del proyecto
 
@@ -403,7 +403,7 @@ ai-3d-assistant/
     src/routes/voice.js      POST /api/tts y POST /api/stt
     src/persona.js           personalidad (system prompt)
     src/tools.js             acciones para function calling
-    src/providers/           openai.js, mock.js, index.js
+    src/providers/           openai.js, openai-realtime-tts.js (voz), mock.js, index.js
     .env.example
   frontend/                  HTML + CSS + JS puro, sin build
     index.html               página demo (landing)

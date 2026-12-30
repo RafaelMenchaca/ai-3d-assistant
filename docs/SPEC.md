@@ -33,12 +33,13 @@ Out of scope for now: packaged floating widget, frontend frameworks, databases, 
 
 ```
 POST /api/chat          { messages, pageElements, pageSections, lang } -> { text, emotion, actions: [{ name, args }] }
-POST /api/tts           { text, lang }                                 -> audio/mpeg
+POST /api/tts           { text, lang }                                 -> audio/wav
 POST /api/stt?lang=..   the recorded audio as the raw body (not multipart) -> { text }
 GET  /api/health                                                       -> { ok: true, provider, hasKey }
 ```
 
 - `backend/src/providers/openai.js`: `chat({ system, messages, tools, elements, sections, lang })`, `speak({ text, lang })`, `transcribe({ audio, contentType, lang })`.
+- Voice: `speak()` uses a Realtime voice model (`TTS_MODEL`, default `gpt-realtime-2.1-mini`) through `backend/src/providers/openai-realtime-tts.js`, over a WebSocket (`OpenAIRealtimeWS` from the `openai` SDK, with the `ws` package). One connection per phrase, audio only, no turn detection and no tools; the text goes in as JSON data with instructions to read it word for word; the 24 kHz PCM reply is wrapped in a WAV header. 20-second timeout.
 - `backend/src/providers/index.js` picks one based on `AI_PROVIDER`. Another provider = another file with the same three functions.
 - The chat reply is always normalized to `{ text, emotion, actions }`.
 - `backend/src/persona.js`: editable system prompt (name, personality, language rules for `lang`, replies of 2 or 3 sentences).
@@ -50,7 +51,7 @@ GET  /api/health                                                       -> { ok: 
 backend/
   src/index.js, persona.js, tools.js, i18n.js, rateLimit.js
   src/routes/chat.js, voice.js
-  src/providers/index.js, openai.js, mock.js
+  src/providers/index.js, openai.js, openai-realtime-tts.js, mock.js
 scripts/check-frames.js         (validates frames against the manifest; npm run check-frames)
 frontend/
   index.html, css/assistant.css, css/demo.css
