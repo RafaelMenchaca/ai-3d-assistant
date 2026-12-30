@@ -81,6 +81,9 @@ function describeError(err, lang) {
   if (err.status === 404 || err.code === "model_not_found") {
     return { status: 502, code: "model_not_found", message: "I can't find the AI model. Check CHAT_MODEL, TTS_MODEL or STT_MODEL in backend/.env." };
   }
+  if (err.code === "timeout") {
+    return { status: 504, code: "timeout", message: msg(lang, "serverError") };
+  }
   if (err.code === "not_implemented") {
     return { status: 501, code: "not_implemented", message: err.message };
   }

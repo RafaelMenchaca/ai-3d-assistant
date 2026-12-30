@@ -6,7 +6,7 @@ const MAX_TTS_CHARS = 600;
 
 export const voiceRouter = Router();
 
-// Text to speech: { text, lang } -> audio/mpeg
+// Text to speech: { text, lang } -> audio/wav (the provider decides the type)
 voiceRouter.post("/tts", async (req, res, next) => {
   try {
     const lang = pickLang(req.body?.lang);

@@ -2,9 +2,16 @@
 import OpenAI, { toFile } from "openai";
 
 import { EMOTIONS } from "../tools.js";
-import { msg, pickLang } from "../i18n.js";
+import { LANGUAGE_NAMES, msg, pickLang } from "../i18n.js";
+import { buildTtsInstructions, synthesize } from "./openai-realtime-tts.js";
 
-// Default voice style per language (TTS_INSTRUCTIONS in .env overrides both).
+// Voice: Realtime API model (gpt-4o-mini-tts and tts-1* shut down on January 6, 2027).
+const DEFAULT_TTS_MODEL = "gpt-realtime-2.1-mini";
+const OLD_TTS_MODEL = /^(gpt-4o-mini-tts|tts-1)/i;
+const DEFAULT_TTS_VOICE = "marin";
+const OLD_TTS_VOICES = ["nova", "fable", "onyx"]; // not available in the Realtime API
+
+// Default voice style per language (TTS_INSTRUCTIONS in .env overrides both; the reading rules stay).
 const VOICE_STYLE = {
   en: "Speak in natural American English with a cheerful, youthful, expressive voice, like a friendly anime character.",
   es: "Habla en español latino neutro, con voz alegre, juvenil y expresiva, como un personaje de anime amable.",
@@ -84,24 +91,55 @@ export async function chat({ system, messages, tools = [], sections = [] }) {
   };
 }
 
+const warned = new Set();
+function warnOnce(key, message) {
+  if (warned.has(key)) return;
+  warned.add(key);
+  console.warn(message);
+}
+
+/** TTS_MODEL, with old /v1/audio/speech models swapped for the Realtime one (so an old .env keeps her voice). */
+function ttsModel() {
+  const model = (process.env.TTS_MODEL || "").trim();
+  if (!model) return DEFAULT_TTS_MODEL;
+  if (OLD_TTS_MODEL.test(model)) {
+    warnOnce("model", `TTS_MODEL=${model} no longer works for the voice; using ${DEFAULT_TTS_MODEL}. Update backend/.env.`);
+    return DEFAULT_TTS_MODEL;
+  }
+  return model;
+}
+
+/** TTS_VOICE, with voices the Realtime API doesn't have swapped for marin. */
+function ttsVoice() {
+  const voice = (process.env.TTS_VOICE || "").trim();
+  if (!voice) return DEFAULT_TTS_VOICE;
+  if (OLD_TTS_VOICES.includes(voice.toLowerCase())) {
+    warnOnce("voice", `TTS_VOICE=${voice} doesn't exist in the Realtime API; using ${DEFAULT_TTS_VOICE}. Update backend/.env.`);
+    return DEFAULT_TTS_VOICE;
+  }
+  return voice;
+}
+
 /**
- * Text to speech. Returns { audio: Buffer, contentType }.
- * Note: gpt-4o-mini-tts shuts down on January 6, 2027; the frontend uses the browser voice if this fails.
+ * Text to speech with a Realtime voice model. Returns { audio: Buffer, contentType: "audio/wav" }.
+ * If it fails, the frontend uses the browser voice.
  */
 export async function speak({ text, lang }) {
   lang = pickLang(lang);
-  if ((process.env.TTS_MODEL || "").toLowerCase() === "none") {
+  if ((process.env.TTS_MODEL || "").trim().toLowerCase() === "none") {
     throw Object.assign(new Error(msg(lang, "ttsDisabled")), { status: 501, code: "not_implemented" });
   }
-  const openai = getClient();
-  const response = await openai.audio.speech.create({
-    model: process.env.TTS_MODEL || "gpt-4o-mini-tts",
-    voice: process.env.TTS_VOICE || "marin",
-    input: text,
-    instructions: process.env.TTS_INSTRUCTIONS || VOICE_STYLE[lang],
-    response_format: "mp3",
+  const audio = await synthesize({
+    client: getClient(),
+    model: ttsModel(),
+    voice: ttsVoice(),
+    instructions: buildTtsInstructions({
+      languageName: LANGUAGE_NAMES[lang],
+      style: (process.env.TTS_INSTRUCTIONS || "").trim() || VOICE_STYLE[lang],
+    }),
+    text,
   });
-  return { audio: Buffer.from(await response.arrayBuffer()), contentType: "audio/mpeg" };
+  return { audio, contentType: "audio/wav" };
 }
 
 /** Speech to text. Takes the audio recorded in the browser and returns { text }. */
